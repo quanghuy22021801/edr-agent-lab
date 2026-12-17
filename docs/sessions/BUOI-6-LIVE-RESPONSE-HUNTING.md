@@ -27,7 +27,8 @@
 Chép binary Linux (đã tải ở Buổi 0) lên WAZUH-SIEM:
 ```bash
 mkdir -p ~/velo && cd ~/velo
-chmod +x velociraptor-*-linux-amd64 && mv velociraptor-*-linux-amd64 velociraptor
+# nếu file tải về có đuôi .gz (bản musl): gunzip velociraptor-*.gz trước
+chmod +x velociraptor-*-linux-amd64* && mv velociraptor-*-linux-amd64* velociraptor
 ./velociraptor config generate -i
 ```
 Trả lời trình hướng dẫn:

@@ -37,14 +37,16 @@ Trong runbook, chỗ nào có **📌 LƯU** là chỗ phải lưu một file và
 
 ## Bước 3: Tải công cụ (20 phút, tải song song vào `D:\edr-tools\`)
 
-| Công cụ | Nguồn | Buổi |
+| Công cụ | Link tải trực tiếp | Buổi |
 |---|---|---|
-| Sysmon + Sysinternals Suite | Microsoft Sysinternals | 2 |
-| Cấu hình `sysmonconfig.xml` | GitHub `olafhartong/sysmon-modular` | 2 |
-| Invoke-AtomicRedTeam + atomics | GitHub `redcanaryco/invoke-atomicredteam`, `redcanaryco/atomic-red-team` | 3–4 |
-| Velociraptor (Linux amd64, Windows amd64) | GitHub `Velocidex/velociraptor`, mục Releases | 6 |
-| Wazuh agent MSI/DEB: bản đúng với manager và bản thấp hơn một bậc | `packages.wazuh.com/4.x/` (lấy số phiên bản ở Buổi 1) | 8 |
-| ScreenToGif | trang chủ | 9 |
+| Sysmon | https://download.sysinternals.com/files/Sysmon.zip | 2 |
+| Sysinternals Suite | https://download.sysinternals.com/files/SysinternalsSuite.zip | 2–8 |
+| Cấu hình sysmon-modular | https://github.com/olafhartong/sysmon-modular/releases/latest/download/sysmonconfig.xml | 2 |
+| Invoke-AtomicRedTeam | https://github.com/redcanaryco/invoke-atomicredteam/archive/refs/heads/master.zip | 3–4 |
+| Atomics | https://github.com/redcanaryco/atomic-red-team/archive/refs/heads/master.zip | 3–4 |
+| Velociraptor | https://github.com/Velocidex/velociraptor/releases/latest: tải `...-linux-amd64` (cho Oracle) và `...-windows-amd64.exe` | 6 |
+| Wazuh agent | `https://packages.wazuh.com/4.x/windows/wazuh-agent-<VER>-1.msi`, `https://packages.wazuh.com/4.x/apt/pool/main/w/wazuh-agent/wazuh-agent_<VER>-1_amd64.deb` (bản `<VER>` và bản thấp hơn một bậc) | 8 |
+| ScreenToGif | https://www.screentogif.com/ | 9 |
 
 **Vì sao dùng sysmon-modular:** cấu hình Sysmon quyết định agent nhìn thấy gì. Bản này mặc định có ghi việc truy cập LSASS (Event ID 10), cần cho Buổi 3–4; một số cấu hình phổ biến khác lọc bỏ loại này.
 
