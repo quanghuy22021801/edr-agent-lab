@@ -23,8 +23,8 @@ Request rules in this form, so the network team can apply them without guessing:
 
 | # | Source | Destination | Service | Action | Reason |
 |---|---|---|---|---|---|
-| 1 | Endpoint subnets (for example 10.10.20.0/24) | Manager 10.10.10.10 | TCP 1514, 1515 | Allow | EDR agent communication |
-| 2 | Admin subnet 192.168.210.0/24 | Dashboard 10.10.10.10 | TCP 443 | Allow | EDR console |
+| 1 | Endpoint subnets (for example 10.10.20.0/24) | Manager 10.99.0.1 | TCP 1514, 1515 | Allow | EDR agent communication |
+| 2 | Admin subnet 192.168.210.0/24 | Dashboard 10.99.0.1 | TCP 443 | Allow | EDR console |
 | 3 | Any | Manager | Any other | Deny, log | Least privilege |
 
 Lab implementations:

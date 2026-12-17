@@ -50,7 +50,8 @@ Trong runbook, chỗ nào có **📌 LƯU** là chỗ phải lưu một file và
 
 ## Bước 4: Snapshot lab cũ (10 phút)
 
-VMware → chụp snapshot **`baseline-soc`** cho WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
+- VMware: chụp snapshot **`baseline-soc`** cho WINDOWS-ENDPOINT và UBUNTU-ENDPOINT.
+- Oracle Cloud: **Compute → Boot volumes → Create manual backup** cho VM Wazuh, đặt tên `baseline-soc`. Đây là "snapshot" của manager.
 
 ---
 

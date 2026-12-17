@@ -64,7 +64,7 @@ MSI có cơ chế **rollback**: nếu thất bại giữa chừng thì hoàn tá
 
 ## 6. Mạng và tường lửa
 
-- `Test-NetConnection 10.10.10.10 -Port 1514`, `netstat -ano | findstr 1514`, `Get-NetTCPConnection -RemotePort 1514`.
+- `Test-NetConnection 10.99.0.1 -Port 1514`, `netstat -ano | findstr 1514`, `Get-NetTCPConnection -RemotePort 1514`.
 - `New-NetFirewallRule` / `Remove-NetFirewallRule`; `netsh advfirewall export|import` để lưu và khôi phục toàn bộ chính sách.
 - Quy tắc **allow** outbound thắng **default block**. Cách ly máy mà quên điểm này thì máy không thật sự bị cách ly.
 

@@ -27,7 +27,7 @@ Mỗi buổi khoảng 2–3 tiếng, tổng khoảng 3 tuần. Mỗi file buổi
 
 | Tên trong runbook | Máy thật (SOC V4) | IP |
 |---|---|---|
-| WAZUH-SIEM | Wazuh Manager + Indexer | 10.10.10.10 |
+| WAZUH-SIEM | Wazuh manager trên Oracle Cloud, qua WireGuard từ pfSense | 10.99.0.1 |
 | WINDOWS-ENDPOINT | win-assets-01 (agent 005) | 10.10.50.30 |
 | UBUNTU-ENDPOINT | Ubuntu endpoint (agent 001) | 10.10.30.20 |
 | pfSense | pfSense V4 | gateway từng zone |

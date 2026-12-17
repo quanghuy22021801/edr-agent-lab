@@ -13,7 +13,7 @@
 
 .EXAMPLE
     .\Deploy-Agent.ps1 -Msi .\wazuh-agent.msi -Manager edr.lab.local -Group workstations
-    .\Deploy-Agent.ps1 -Msi \\fs\edr\wazuh-agent.msi -Manager 10.10.10.10 -Sha256 <hash> -Force
+    .\Deploy-Agent.ps1 -Msi \\fs\edr\wazuh-agent.msi -Manager 10.99.0.1 -Sha256 <hash> -Force
 #>
 [CmdletBinding()]
 param(

@@ -146,7 +146,7 @@ Dòng 2 là dòng đáng giá nhất khi phỏng vấn: cùng một lệnh, Sysm
 1. Kiểm tra thư mục `buoi-2\` đủ 5 file như bảng ở đầu.
 2. Nhắn Claude **"xong buổi 2"**.
 3. **Giữ** `logall_json` bật (Buổi 3–4 cần), nhưng kiểm tra dung lượng: `du -sh /var/ossec/logs/archives/`.
-4. VMware: snapshot **`S2-telemetry`** cho 3 VM.
+4. VMware: snapshot **`S2-telemetry`** cho 2 endpoint; Oracle: boot-volume backup `S2-telemetry` cho VM Wazuh (vì đã sửa `ossec.conf` và group config).
 
 ---
 

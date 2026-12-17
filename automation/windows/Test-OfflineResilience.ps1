@@ -16,8 +16,8 @@
     Use -Events around the client_buffer queue_size for the boundary cases OFF-03..05.
 
 .EXAMPLE
-    .\Test-OfflineResilience.ps1 -Manager 10.10.10.10 -Events 100 -OfflineMinutes 10
-    .\Test-OfflineResilience.ps1 -Manager 10.10.10.10 -Events 5999
+    .\Test-OfflineResilience.ps1 -Manager 10.99.0.1 -Events 100 -OfflineMinutes 10
+    .\Test-OfflineResilience.ps1 -Manager 10.99.0.1 -Events 5999
 #>
 [CmdletBinding()]
 param(

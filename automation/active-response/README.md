@@ -37,7 +37,7 @@ product features** (DET-11 to DET-18).
 .\edr-response.ps1 -Action kill-process -Target 1234
 .\edr-response.ps1 -Action quarantine-file -Target C:\EDRTest\eicar-20261215.com
 .\edr-response.ps1 -Action remove-run-key -Target EDRTestMarker
-.\edr-response.ps1 -Action isolate -Manager 10.10.10.10
+.\edr-response.ps1 -Action isolate -Manager 10.99.0.1
 .\edr-response.ps1 -Action unisolate
 ```
 

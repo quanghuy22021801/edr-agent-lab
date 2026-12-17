@@ -5,7 +5,7 @@
 # (/var/log/syslog on Ubuntu, journald on newer setups). Run as root on a lab VM.
 #
 # Usage: sudo ./test_offline_resilience.sh <manager_ip> [events] [offline_seconds] [backfill_seconds]
-#   sudo ./test_offline_resilience.sh 10.10.10.10 100 600 300
+#   sudo ./test_offline_resilience.sh 10.99.0.1 100 600 300
 set -euo pipefail
 
 MANAGER=${1:?manager IP}

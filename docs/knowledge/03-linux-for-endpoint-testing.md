@@ -53,7 +53,7 @@ Phân biệt **remove** và **purge** là điểm hay bị hỏi (INST-11).
 
 ## 6. Tường lửa
 
-- iptables: `iptables -I OUTPUT -p tcp -d 10.10.10.10 --dport 1514 -j DROP`, xóa bằng `-D` với đúng tham số đó.
+- iptables: `iptables -I OUTPUT -p tcp -d 10.99.0.1 --dport 1514 -j DROP`, xóa bằng `-D` với đúng tham số đó.
 - nftables: `nft list ruleset`.
 - **DROP** làm gói tin biến mất (giống mạng chết, client phải chờ timeout). **REJECT** trả lỗi ngay. Test offline nên dùng DROP cho giống thực tế.
 

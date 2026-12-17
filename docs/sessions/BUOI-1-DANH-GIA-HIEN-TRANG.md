@@ -14,7 +14,7 @@
 | `windows-connectivity.txt` | 3 | output checker trên Windows |
 | `ubuntu-connectivity.txt` | 3 | output checker trên Ubuntu |
 | `groups.txt` | 4 | danh sách agent trong 2 group |
-| `ghi-chu.txt` | suốt buổi | 3 IP, lỗi gặp và cách đã sửa, điều gì bất thường (vài dòng là đủ) |
+| `ghi-chu.txt` | suốt buổi | 3 IP, trạng thái tunnel WireGuard, lỗi gặp và cách đã sửa (vài dòng là đủ) |
 
 Không cần chụp ảnh. Nộp xong thì nhắn Claude **"xong buổi 1"**: Claude rà file, xoá thông tin nhạy cảm, viết báo cáo `evidence/BASELINE/current-state.md` (tiếng Anh, có kết luận Go/No-go) và đưa lên GitHub.
 
@@ -37,9 +37,11 @@ Không cần chụp ảnh. Nộp xong thì nhắn Claude **"xong buổi 1"**: Cl
 
 Bật **pfSense** trước, rồi **WAZUH-SIEM** (đợi 2–3 phút cho indexer lên), sau đó hai endpoint.
 
-IP theo sơ đồ SOC V4: `<IP_MGR>` = 10.10.10.10, `<IP_WIN>` = 10.10.50.30 (win-assets-01, agent 005), `<IP_UBU>` = 10.10.30.20 (agent 001). Kiểm tra lại bằng `hostname -I` / `ipconfig`; khác thì ghi vào `ghi-chu.txt`.
+IP theo sơ đồ SOC V4: `<IP_MGR>` = 10.99.0.1 (Wazuh trên Oracle, qua WireGuard), `<IP_WIN>` = 10.10.50.30 (win-assets-01, agent 005), `<IP_UBU>` = 10.10.30.20 (agent 001). Kiểm tra lại bằng `hostname -I` / `ipconfig`; khác thì ghi vào `ghi-chu.txt`.
 
-Vì mọi luồng đi qua pfSense, nếu checker báo `TCP 1514` FAIL thì xem rule pfSense trước (USER/APP_SERVER → 10.10.10.10:1514).
+Manager nằm trên Oracle, endpoint đi tới qua tunnel WireGuard trên pfSense. Trước khi chạy checker, kiểm tra tunnel: pfSense → **VPN → WireGuard → Status** phải có *latest handshake* trong vòng 2–3 phút; từ endpoint `ping 10.99.0.1` được.
+
+Nếu checker báo `TCP 1514` FAIL, kiểm tra theo thứ tự đường đi: (1) rule pfSense trên zone USER/APP_SERVER cho phép tới 10.99.0.1:1514, (2) tunnel WireGuard còn handshake, (3) Security List/NSG của Oracle mở 1514 cho subnet WireGuard, (4) firewall trên chính VM Oracle (`sudo iptables -L INPUT -n`). Ghi nguyên nhân tìm được vào `ghi-chu.txt`: đây là kiểu sự cố hay gặp nhất khi triển khai agent tới server trên cloud.
 
 ## Bước 2: Thu thập trên WAZUH-SIEM (10 phút)
 
@@ -119,7 +121,7 @@ Group dùng để đẩy cấu hình khác nhau cho máy trạm và máy chủ �
 
 1. Kiểm tra thư mục `buoi-1\` đủ 5 file như bảng ở đầu.
 2. Nhắn Claude **"xong buổi 1"**.
-3. VMware: snapshot **`S1-assessed`** cho 3 VM.
+3. VMware: snapshot **`S1-assessed`** cho 2 endpoint (manager chỉ thêm group, chưa cần backup).
 
 ---
 

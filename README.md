@@ -1,6 +1,6 @@
 # EDR Operations Lab
 
-**Deploy, detect, investigate and respond on Windows and Linux endpoints: the daily work of an EDR / SOC engineer onboarding a customer, built on a segmented SOC lab (pfSense, seven zones).**
+**Deploy, detect, investigate and respond on Windows and Linux endpoints: the daily work of an EDR / SOC engineer onboarding a customer, built on a segmented SOC lab (pfSense, seven zones) monitored from a cloud-hosted Wazuh manager over WireGuard.**
 
 ![CI](https://github.com/quanghuy22021801/edr-agent-lab/actions/workflows/ci.yml/badge.svg)
 
@@ -32,14 +32,14 @@ flowchart LR
         U["Ubuntu server<br/>Wazuh agent · auditd"]
     end
     FW["pfSense V4<br/>7 zones · port policy"]
-    subgraph SOC["SOC zone 10.10.10.0/24"]
+    subgraph CLOUD["Oracle Cloud 10.99.0.1"]
         M["Wazuh manager<br/>rules as code"]
         V["Velociraptor<br/>live response · hunts"]
     end
     W -->|"TCP 1514/1515, 8000"| FW
     U -->|"TCP 1514/1515, 8000"| FW
-    FW --> M
-    FW --> V
+    FW ==>|"WireGuard tunnel"| M
+    FW ==>|"WireGuard tunnel"| V
     M -.->|"active response: kill, quarantine, isolate"| W
 ```
 
