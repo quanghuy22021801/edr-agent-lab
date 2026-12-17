@@ -7,12 +7,17 @@
 **Case:** OPS-10 (cấu hình tập trung đến được agent), COMP-07 (chạy cùng Defender).
 **File dùng (đã có):** `automation/windows/Enable-EndpointTelemetry.ps1`, `configs/wazuh/workstations.agent.conf`, `configs/wazuh/servers.agent.conf`, `configs/linux/audit-edr.rules`.
 
-**Bằng chứng đưa lên repo** (`evidence/TELEMETRY/`):
-1. `telemetry-map.md`: bản đồ "hành động → sự kiện → field": **đầu ra chính** của buổi (mẫu tiếng Anh đã có)
-2. `windows-telemetry-status.txt`: trạng thái Sysmon, logging, Defender và agent trên Windows
-3. `group-config-sync.txt`: output `verify-agent-conf` và `agent_groups -S`
+## 📌 Nộp cuối buổi: `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-2\`
 
-JSON sự kiện mẫu lưu ở `evidence/raw/` (không đưa lên git), chỉ dùng để Claude viết rule ở Buổi 3.
+| File | Lấy ở bước | Nội dung |
+|---|---|---|
+| `windows-telemetry-status.txt` | 1 | trạng thái Sysmon, logging, Defender, agent |
+| `group-config-sync.txt` | 3 | cấu hình group hợp lệ và đã đồng bộ xuống agent |
+| `telemetry-events.txt` | 5 | sự kiện thu được khi làm 9 hành động |
+| `telemetry-raw.jsonl` | 5 | sự kiện thô (Claude dùng để viết rule Buổi 3, **không** đưa lên GitHub) |
+| `ghi-chu.txt` | suốt buổi | giờ làm từng hành động 1–9, hành động nào hiện alert trên dashboard, lỗi gặp |
+
+Nộp xong nhắn **"xong buổi 2"**: Claude dựng `evidence/TELEMETRY/telemetry-map.md`, cập nhật OPS-10 và COMP-07, rồi đưa lên GitHub.
 
 ---
 
@@ -60,6 +65,7 @@ Ba điểm cần nắm:
     Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled | Format-List
     Get-Service WazuhSvc | Format-List Name, Status, StartType } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-telemetry-status.txt
    ```
+   > **📌 LƯU** `windows-telemetry-status.txt` vào `buoi-2\`.
    Kết quả mong đợi: `Sysmon64 service Running`, các mục còn lại `on` hoặc `Success and Failure`.
 3. Kiểm tra Sysmon ghi log:
    ```powershell
@@ -92,6 +98,7 @@ Manager tự đẩy cấu hình xuống agent; agent tự khởi động lại k
   sudo /var/ossec/bin/agent_groups -S -i <WIN_ID>
   sudo /var/ossec/bin/agent_groups -S -i <UBU_ID>; } 2>&1 | tee ~/group-config-sync.txt
 ```
+> **📌 LƯU** `group-config-sync.txt` vào `buoi-2\`.
 Phải báo đã đồng bộ (synchronized). Trên Windows, mở `C:\Program Files (x86)\ossec-agent\shared\agent.conf` thấy đúng nội dung. Đó là bằng chứng cho **OPS-10**.
 
 ## Bước 4: Bật lưu toàn bộ sự kiện tạm thời (5 phút)
@@ -106,8 +113,9 @@ Phải báo đã đồng bộ (synchronized). Trên Windows, mở `C:\Program Fi
 
 Làm từng hành động vô hại dưới đây, rồi tìm sự kiện tương ứng. Trên WAZUH-SIEM:
 ```bash
-sudo tail -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}'
+sudo tail -n 0 -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}' | tee ~/telemetry-events.txt
 ```
+Để lệnh này chạy suốt bước 5, xong thì bấm Ctrl+C.
 (nếu `jq` chưa có: `sudo apt-get install -y jq`)
 
 | # | Hành động trên endpoint | Nguồn và Event ID mong đợi |
@@ -122,23 +130,23 @@ sudo tail -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.a
 | 8 | Ubuntu: `sudo useradd edrtest && sudo userdel edrtest` | auditd key `identity` |
 | 9 | Ubuntu: `echo test \| sudo tee /etc/cron.d/edrtest && sudo rm /etc/cron.d/edrtest` | auditd `persistence`, Wazuh FIM |
 
-Điền từng dòng vào `evidence/TELEMETRY/telemetry-map.md`. Cột quan trọng nhất là **tên field thật** Wazuh giải mã ra (ví dụ `data.win.eventdata.commandLine`): copy đúng từ output, không đoán, vì Buổi 3 viết rule dựa trên các tên này. Với mỗi loại sự kiện, lưu 1 dòng JSON vào `evidence/raw/samples.jsonl` để gửi Claude ở Buổi 3.
+Mỗi hành động: ghi giờ vào `ghi-chu.txt`, đợi khoảng 30 giây, xem dashboard có alert không và ghi lại (có/không, mô tả alert).
+
+Làm xong 9 hành động, lấy sự kiện thô để Claude đọc đúng tên field:
+```bash
+sudo grep -E 'edrtest|EDRTest|whoami|dwBoAG8A|EICAR|test\.txt|cron\.d' /var/ossec/logs/archives/archives.json > ~/telemetry-raw.jsonl
+wc -l ~/telemetry-raw.jsonl
+```
+> **📌 LƯU** `telemetry-events.txt` và `telemetry-raw.jsonl` vào `buoi-2\`.
 
 Dòng 2 là dòng đáng giá nhất khi phỏng vấn: cùng một lệnh, Sysmon chỉ thấy chuỗi base64, còn 4104 thấy nội dung thật.
 
-## Bước 6: Ghi kết quả và commit (15 phút)
+## Bước 6: Nộp và snapshot (5 phút)
 
-- Chép `windows-telemetry-status.txt` và `group-config-sync.txt` vào `evidence/TELEMETRY/`.
-- **OPS-10:** Pass nếu `verify-agent-conf` OK và cả hai agent đã đồng bộ. Evidence: `evidence/TELEMETRY/group-config-sync.txt`.
-- **COMP-07:** Pass nếu Defender (real-time bật) và Wazuh agent cùng chạy, và alert EICAR của Defender về được manager (dòng 7 của bản đồ). Evidence: `evidence/TELEMETRY/`.
-- Chạy lint test case, commit và push:
-  ```powershell
-  cd automation\python; python -m edrtest.testcase_lint ..\..\test-cases --plan ..\..\test-plan\TEST-PLAN.md; cd ..\..
-  git add evidence/TELEMETRY test-cases
-  git commit -m "session 2: endpoint telemetry and central group config"
-  git push
-  ```
-- Snapshot **`S2-telemetry`** cho 3 VM.
+1. Kiểm tra thư mục `buoi-2\` đủ 5 file như bảng ở đầu.
+2. Nhắn Claude **"xong buổi 2"**.
+3. **Giữ** `logall_json` bật (Buổi 3–4 cần), nhưng kiểm tra dung lượng: `du -sh /var/ossec/logs/archives/`.
+4. VMware: snapshot **`S2-telemetry`** cho 3 VM.
 
 ---
 
@@ -146,8 +154,7 @@ Dòng 2 là dòng đáng giá nhất khi phỏng vấn: cùng một lệnh, Sysm
 
 - [ ] Sysmon, 4104, 4688 có command line, auditd đều bật
 - [ ] Hai agent nhận đúng `agent.conf` theo group
-- [ ] `telemetry-map.md` đủ 9 dòng, có tên field thật; 2 file txt trong `evidence/TELEMETRY/`
-- [ ] OPS-10, COMP-07 cập nhật trong CSV; snapshot `S2-telemetry`
+- [ ] Thư mục `buoi-2\` đủ 5 file; snapshot `S2-telemetry`
 
 ## Câu hỏi phỏng vấn
 

@@ -26,17 +26,14 @@ Repo `quanghuy22021801/edr-agent-lab` đã có code (commit đầu tiên).
 4. **Issues → Labels**: tạo `area: detection`, `area: response`, `area: agent`, `area: ops`. Label `bug` có sẵn.
 5. Trang cá nhân GitHub → **Customize your pins**: chọn `edr-agent-lab`, `soc-home-lab`, `ai-soc-automation`.
 
-## Bước 2: Lấy repo về máy làm thư mục làm việc chính (5 phút)
+## Bước 2: Tạo thư mục nộp bài (2 phút)
 
-Từ giờ làm việc trong bản clone, không dùng thư mục trong Downloads nữa:
+Bạn **không cần dùng git**. Mỗi buổi bạn chỉ lưu kết quả vào thư mục nộp bài trên máy thật, Claude rà lại, viết báo cáo và đưa lên GitHub.
+
 ```powershell
-cd C:\Users\ASUS
-git clone https://github.com/quanghuy22021801/edr-agent-lab.git
-cd edr-agent-lab
-git config user.name  "quanghuy22021801"
-git config user.email "<email GitHub của bạn>"
+mkdir C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-1, C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-2, C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-3
 ```
-Cuối mỗi buổi: `git add -A`, `git commit -m "session N: ..."`, `git push`.
+Trong runbook, chỗ nào có **📌 LƯU** là chỗ phải lưu một file vào thư mục này, đúng tên ghi ở đó. Máy ảo nào không ghi thẳng ra máy thật được thì chép file ra qua VMware shared folder, kéo thả, hoặc `scp`.
 
 ## Bước 3: Tải công cụ (20 phút, tải song song vào `D:\edr-tools\`)
 
@@ -60,7 +57,7 @@ VMware → chụp snapshot **`baseline-soc`** cho WAZUH-SIEM, WINDOWS-ENDPOINT, 
 ## Xong khi
 
 - [ ] CI xanh, repo Public, có About và topics, đã pin
-- [ ] Repo đã clone về `C:\Users\ASUS\edr-agent-lab`
+- [ ] Có thư mục `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\`
 - [ ] Công cụ nằm trong `D:\edr-tools\`
 - [ ] Snapshot `baseline-soc` trên 3 VM
 

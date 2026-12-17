@@ -6,12 +6,17 @@
 **Thời gian:** khoảng 1 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
 **Thay đổi duy nhất:** tạo 2 group agent (bước 4). Mọi bước khác chỉ đọc.
 
-**Bằng chứng đưa lên repo** (`evidence/BASELINE/`):
-1. `current-state.md`: báo cáo hiện trạng (đã có mẫu tiếng Anh, bạn điền)
-2. `manager-baseline.txt`: output script thu thập trên manager
-3. `windows-connectivity.txt` và `ubuntu-connectivity.txt`: output 2 checker
+## 📌 Nộp cuối buổi: `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-1\`
 
-Không cần chụp ảnh từng bước. Chỉ chụp màn hình khi cần ghi lại một lỗi lạ để hỏi.
+| File | Lấy ở bước | Nội dung |
+|---|---|---|
+| `manager-baseline.txt` | 2 | output script thu thập trên WAZUH-SIEM |
+| `windows-connectivity.txt` | 3 | output checker trên Windows |
+| `ubuntu-connectivity.txt` | 3 | output checker trên Ubuntu |
+| `groups.txt` | 4 | danh sách agent trong 2 group |
+| `ghi-chu.txt` | suốt buổi | 3 IP, lỗi gặp và cách đã sửa, điều gì bất thường (vài dòng là đủ) |
+
+Không cần chụp ảnh. Nộp xong thì nhắn Claude **"xong buổi 1"**: Claude rà file, xoá thông tin nhạy cảm, viết báo cáo `evidence/BASELINE/current-state.md` (tiếng Anh, có kết luận Go/No-go) và đưa lên GitHub.
 
 ---
 
@@ -46,7 +51,11 @@ mkdir -p ~/edrlab && cd ~/edrlab
 sed -i 's/\r$//' collect_manager_baseline.sh && chmod +x collect_manager_baseline.sh
 sudo ./collect_manager_baseline.sh
 ```
-Script chỉ đọc và ghi mọi thứ vào một file `~/edrlab-evidence/BASELINE-...-manager.txt`. Mở file, lấy:
+Script chỉ đọc và ghi mọi thứ vào một file `~/edrlab-evidence/BASELINE-...-manager.txt`.
+
+> **📌 LƯU** file đó thành `buoi-1\manager-baseline.txt`.
+
+Mở file, lấy (ghi vào `ghi-chu.txt`):
 
 | Tìm | Ghi |
 |---|---|
@@ -79,6 +88,8 @@ cd ~/edrlab && sed -i 's/\r$//' *.sh && chmod +x *.sh
 sudo ./check_agent_connectivity.sh <IP_MGR> | tee ~/ubuntu-connectivity.txt
 ```
 
+> **📌 LƯU** `windows-connectivity.txt` và `ubuntu-connectivity.txt` vào `buoi-1\`.
+
 Mỗi checker in PASS / WARN / FAIL cho từng mục kèm cách sửa; mã thoát bằng số FAIL.
 
 | Kết quả | Xử lý |
@@ -90,7 +101,7 @@ Mỗi checker in PASS / WARN / FAIL cho từng mục kèm cách sửa; mã thoá
 | `TCP 1514` FAIL | rule pfSense hoặc firewall máy; trên manager kiểm tra `ss -ltnp \| grep 1514` |
 | `Agent registered` FAIL | đăng ký lại theo `deployment/DEPLOYMENT-GUIDE.md` |
 
-Sửa được lỗi nào thì **chạy lại checker** và ghi vào mục *Findings* của báo cáo theo dạng: vấn đề → nguyên nhân → cách sửa → kiểm chứng.
+Sửa được lỗi nào thì **chạy lại checker**, lưu đè file txt, và ghi vào `ghi-chu.txt` một dòng: vấn đề → nguyên nhân → cách sửa. Lỗi thật đã xử lý là phần giá trị nhất của báo cáo.
 
 ## Bước 4: Tạo group và gán agent (5 phút)
 
@@ -100,28 +111,24 @@ sudo /var/ossec/bin/agent_groups -a -g workstations -q
 sudo /var/ossec/bin/agent_groups -a -g servers -q
 sudo /var/ossec/bin/agent_groups -a -i <WIN_ID> -g workstations -q
 sudo /var/ossec/bin/agent_groups -a -i <UBU_ID> -g servers -q
-sudo /var/ossec/bin/agent_groups -l -g workstations; sudo /var/ossec/bin/agent_groups -l -g servers
+{ sudo /var/ossec/bin/agent_groups -l -g workstations; sudo /var/ossec/bin/agent_groups -l -g servers; } | tee ~/edrlab-evidence/groups.txt
 ```
+
+> **📌 LƯU** `groups.txt` vào `buoi-1\`.
 Group dùng để đẩy cấu hình khác nhau cho máy trạm và máy chủ ở Buổi 2, đúng như doanh nghiệp chia chính sách theo nhóm máy.
 
-## Bước 5: Viết báo cáo và commit (15 phút)
+## Bước 5: Nộp và snapshot (5 phút)
 
-1. Chép 3 file txt vào `evidence/BASELINE/`, đổi tên thành `manager-baseline.txt`, `windows-connectivity.txt`, `ubuntu-connectivity.txt`. Mở từng file, xoá nếu có mật khẩu hoặc token (script không đọc `client.keys`, IP lab thì để nguyên).
-2. Điền `evidence/BASELINE/current-state.md`. Quan trọng nhất là phần **Summary** (Go/No-go) và **Findings**. Không có lỗi thì ghi "No issues found", không bịa.
-3. Commit và push:
-   ```powershell
-   git add evidence/BASELINE
-   git commit -m "session 1: pre-deployment assessment"
-   git push
-   ```
-4. VMware: snapshot **`S1-assessed`** cho 3 VM.
+1. Kiểm tra thư mục `buoi-1\` đủ 5 file như bảng ở đầu.
+2. Nhắn Claude **"xong buổi 1"**.
+3. VMware: snapshot **`S1-assessed`** cho 3 VM.
 
 ---
 
 ## Xong khi
 
 - [ ] Đã có `<VER>`, `<VER_OLD>`, `<WIN_ID>`, `<UBU_ID>`, 3 IP
-- [ ] `current-state.md` có Summary (Go/No-go) và Findings; 3 file txt trong `evidence/BASELINE/`
+- [ ] Thư mục `buoi-1\` đủ 5 file
 - [ ] Hai checker 0 FAIL, hoặc FAIL đã ghi rõ nguyên nhân
 - [ ] 2 group đã gán agent; snapshot `S1-assessed`
 

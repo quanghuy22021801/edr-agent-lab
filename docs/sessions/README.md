@@ -25,14 +25,13 @@ Mỗi buổi khoảng 2–3 tiếng, tổng khoảng 3 tuần. Mỗi file buổi
 
 ## Quy ước chung
 
-- **Bằng chứng: ít mà chắc.** Mỗi buổi chỉ đưa lên repo 2–4 file chứng minh kết quả (báo cáo `.md`, output lệnh `.txt`), liệt kê sẵn ở đầu mỗi runbook. Ảnh chụp chỉ dùng khi giao diện là bằng chứng duy nhất (alert trên dashboard, demo). File lớn hoặc nhạy cảm để ở `evidence/raw/` (không đưa lên git).
-- **Ghi kết quả:** sửa cột `status` (`Pass` / `Fail` / `Blocked` / `N/A`), `evidence` và `linked_bug` trong CSV. Chạy lint trước khi commit:
-  `cd automation/python && python -m edrtest.testcase_lint ../../test-cases --plan ../../test-plan/TEST-PLAN.md`
-- **Trung thực:** chưa chạy thì để `Not Run`. Không làm được thì ghi `Blocked` kèm lý do. Fail là kết quả tốt nếu ghi rõ nguyên nhân: đó là bug tìm được.
+- **Nộp bài thay vì tự commit:** chỗ nào có **📌 LƯU** thì lưu file đúng tên vào `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-N\`. Bảng "📌 Nộp cuối buổi" ở đầu mỗi runbook liệt kê đủ file. Cuối buổi nhắn Claude "xong buổi N": Claude rà, xoá thông tin nhạy cảm, viết báo cáo tiếng Anh, cập nhật CSV và đưa lên GitHub.
+- **Bằng chứng: ít mà chắc.** Mỗi buổi chỉ 3–5 file output và một file `ghi-chu.txt`. Ảnh chụp chỉ dùng khi dashboard là bằng chứng duy nhất. Dữ liệu thô chỉ để Claude đọc, không đưa lên git.
+- **Trung thực:** chưa chạy thì để `Not Run`; không làm được thì `Blocked` kèm lý do. Fail là kết quả tốt nếu có nguyên nhân rõ: đó là bug tìm được.
 - **PowerShell:** mở bằng *Run as administrator*, chạy `Set-ExecutionPolicy -Scope Process Bypass` một lần mỗi cửa sổ.
 - **Chép log ra file UTF-8:** `... *>&1 | Out-File -Encoding utf8 <file>`
 - **File "sẽ tạo trong buổi":** những rule, script và playbook mà runbook ghi *(tạo trong buổi)* sẽ được viết khi bắt đầu buổi đó, dựa trên dữ liệu thật của lab, không viết sẵn từ trước.
-- **Cuối buổi:** commit với message dạng `session N: <việc đã làm>`, rồi chụp snapshot theo [LAB-SETUP.md](../../environment/LAB-SETUP.md).
+- **Cuối buổi:** chụp snapshot theo [LAB-SETUP.md](../../environment/LAB-SETUP.md).
 
 ## Khi gặp lỗi
 
