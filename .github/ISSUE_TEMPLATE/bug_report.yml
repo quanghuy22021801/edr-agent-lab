@@ -1,0 +1,78 @@
+name: Defect report
+description: Report a defect found while executing a test case
+title: "[<CASE-ID>] <short, specific summary>"
+labels: ["bug", "status: new"]
+body:
+  - type: input
+    id: case
+    attributes:
+      label: Test case
+      description: ID from test-cases/, e.g. OFF-05
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Technical impact (see test plan section 6)
+      options: [Critical, High, Medium, Low]
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How soon it should be fixed
+      options: [P1, P2, P3]
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Agent version, server version, OS and build, VM snapshot, other security products
+      placeholder: |
+        Agent 4.x.y (MSI) / Manager 4.x.y
+        Windows 11 23H2 build 22631.xxxx, VM win11-01, snapshot S1-agent-4.x-20261215
+        Microsoft Defender real-time ON
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Revert win11-01 to S1
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include exact error text, timestamps and counts
+    validations:
+      required: true
+  - type: input
+    id: reproducibility
+    attributes:
+      label: Reproducibility
+      placeholder: 5/5 attempts
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Diagnostics archive (Collect-AgentDiagnostics.ps1 / collect_agent_diagnostics.sh), log excerpts, screenshots, crash dump location, SHA-256
+  - type: textarea
+    id: notes
+    attributes:
+      label: Analysis and workaround
+      description: Suspected cause, related defects, workaround if any

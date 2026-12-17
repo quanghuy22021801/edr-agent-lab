@@ -1,0 +1,11 @@
+# Raw evidence can be large or sensitive; commit only curated files
+evidence/raw/
+*.etl
+*.dmp
+*.pcap
+*.zip
+results/
+__pycache__/
+.pytest_cache/
+.venv/
+.env

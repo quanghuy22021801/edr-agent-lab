@@ -1,0 +1,70 @@
+# Buổi 0: Chuẩn bị repo, CI và công cụ
+
+[← Lộ trình](README.md)
+
+**Mục tiêu:** repo public có CI xanh và trình bày gọn; máy thật có đủ công cụ; lab cũ có snapshot để quay về.
+**Thời gian:** khoảng 45 phút. **Máy:** máy thật; cuối buổi mở VMware.
+**Bằng chứng:** không cần file riêng. Badge CI xanh trên README là bằng chứng.
+
+---
+
+## Hiểu bản chất
+
+Kỹ sư triển khai không đụng vào hệ thống khi chưa có **điểm quay lại** (snapshot, backup cấu hình) và **nơi ghi lại thay đổi** (git, ticket). Trong dự án này, mỗi buổi là một commit, còn CI tự kiểm tra script và test case mỗi lần push.
+
+---
+
+## Bước 1: Hoàn thiện repo trên GitHub (10 phút)
+
+Repo `quanghuy22021801/edr-agent-lab` đã có code (commit đầu tiên).
+
+1. Tab **Actions**: workflow **CI** phải xanh cả 3 job (Python, Bash lint, PowerShell lint). Nếu đỏ, chụp đoạn lỗi gửi Claude.
+2. **Settings → General**: repo phải là **Public**. Ở mục *Features*, bật **Issues**.
+3. Trang chính repo, bấm bánh răng cạnh **About**:
+   - Description: `EDR operations lab: deploy, detect, investigate and respond on Windows and Linux endpoints`
+   - Topics: `edr`, `wazuh`, `sysmon`, `detection-engineering`, `incident-response`, `blue-team`, `soc`, `mitre-attack`
+4. **Issues → Labels**: tạo `area: detection`, `area: response`, `area: agent`, `area: ops`. Label `bug` có sẵn.
+5. Trang cá nhân GitHub → **Customize your pins**: chọn `edr-agent-lab`, `soc-home-lab`, `ai-soc-automation`.
+
+## Bước 2: Lấy repo về máy làm thư mục làm việc chính (5 phút)
+
+Từ giờ làm việc trong bản clone, không dùng thư mục trong Downloads nữa:
+```powershell
+cd C:\Users\ASUS
+git clone https://github.com/quanghuy22021801/edr-agent-lab.git
+cd edr-agent-lab
+git config user.name  "quanghuy22021801"
+git config user.email "<email GitHub của bạn>"
+```
+Cuối mỗi buổi: `git add -A`, `git commit -m "session N: ..."`, `git push`.
+
+## Bước 3: Tải công cụ (20 phút, tải song song vào `D:\edr-tools\`)
+
+| Công cụ | Nguồn | Buổi |
+|---|---|---|
+| Sysmon + Sysinternals Suite | Microsoft Sysinternals | 2 |
+| Cấu hình `sysmonconfig.xml` | GitHub `olafhartong/sysmon-modular` | 2 |
+| Invoke-AtomicRedTeam + atomics | GitHub `redcanaryco/invoke-atomicredteam`, `redcanaryco/atomic-red-team` | 3–4 |
+| Velociraptor (Linux amd64, Windows amd64) | GitHub `Velocidex/velociraptor`, mục Releases | 6 |
+| Wazuh agent MSI/DEB: bản đúng với manager và bản thấp hơn một bậc | `packages.wazuh.com/4.x/` (lấy số phiên bản ở Buổi 1) | 8 |
+| ScreenToGif | trang chủ | 9 |
+
+**Vì sao dùng sysmon-modular:** cấu hình Sysmon quyết định agent nhìn thấy gì. Bản này mặc định có ghi việc truy cập LSASS (Event ID 10), cần cho Buổi 3–4; một số cấu hình phổ biến khác lọc bỏ loại này.
+
+## Bước 4: Snapshot lab cũ (10 phút)
+
+VMware → chụp snapshot **`baseline-soc`** cho WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
+
+---
+
+## Xong khi
+
+- [ ] CI xanh, repo Public, có About và topics, đã pin
+- [ ] Repo đã clone về `C:\Users\ASUS\edr-agent-lab`
+- [ ] Công cụ nằm trong `D:\edr-tools\`
+- [ ] Snapshot `baseline-soc` trên 3 VM
+
+## Câu hỏi phỏng vấn
+
+- **Trước khi đổi cấu hình hệ thống của khách hàng, bạn chuẩn bị gì?** Ghi hiện trạng, có backup hoặc snapshot, có kế hoạch rollback, có phê duyệt thay đổi, và thử trên nhóm nhỏ trước.
+- **Vì sao quản lý rule và cấu hình bằng git?** Biết ai sửa gì và khi nào, review được trước khi áp dụng, quay lại được bản cũ, và CI kiểm tra tự động.

@@ -1,0 +1,157 @@
+# Buổi 2: Telemetry, để agent thực sự "nhìn thấy" kẻ tấn công
+
+[← Lộ trình](README.md)
+
+**Mục tiêu:** bật đủ nguồn dữ liệu trên Windows và Linux qua cấu hình tập trung theo group, rồi chứng minh từng hành động trên endpoint sinh ra sự kiện gì.
+**Thời gian:** khoảng 2,5 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
+**Case:** OPS-10 (cấu hình tập trung đến được agent), COMP-07 (chạy cùng Defender).
+**File dùng (đã có):** `automation/windows/Enable-EndpointTelemetry.ps1`, `configs/wazuh/workstations.agent.conf`, `configs/wazuh/servers.agent.conf`, `configs/linux/audit-edr.rules`.
+
+**Bằng chứng đưa lên repo** (`evidence/TELEMETRY/`):
+1. `telemetry-map.md`: bản đồ "hành động → sự kiện → field": **đầu ra chính** của buổi (mẫu tiếng Anh đã có)
+2. `windows-telemetry-status.txt`: trạng thái Sysmon, logging, Defender và agent trên Windows
+3. `group-config-sync.txt`: output `verify-agent-conf` và `agent_groups -S`
+
+JSON sự kiện mẫu lưu ở `evidence/raw/` (không đưa lên git), chỉ dùng để Claude viết rule ở Buổi 3.
+
+---
+
+## Hiểu bản chất
+
+**EDR chỉ phát hiện được thứ nó nhìn thấy.** Phần lớn giá trị của EDR nằm ở telemetry, không phải ở rule.
+
+| Nguồn | EDR thương mại (Defender for Endpoint, CrowdStrike…) | Lab này |
+|---|---|---|
+| Tạo tiến trình, nạp DLL | Driver kernel đăng ký callback với Windows, thấy mọi tiến trình ngay khi tạo | Sysmon (cũng là driver) Event 1, 7; Security 4688 |
+| Truy cập bộ nhớ tiến trình khác (LSASS) | Callback kernel và ETW Threat-Intelligence | Sysmon Event 10 |
+| File, registry | Minifilter driver, registry callback | Sysmon 11, 12–14; Wazuh FIM |
+| Mạng, DNS | WFP (Windows Filtering Platform) | Sysmon 3, 22 |
+| Script bị làm rối | AMSI: thấy nội dung sau khi giải mã | PowerShell 4104 (script block logging) |
+| Linux | eBPF hoặc kernel module | auditd + FIM |
+
+Ba điểm cần nắm:
+1. **Event khác alert.** Wazuh chỉ lưu sự kiện khớp rule (alert). EDR thương mại lưu toàn bộ telemetry để săn lại sau. Đây là khác biệt lớn nhất, và là lý do Buổi 6 dùng thêm Velociraptor.
+2. **4688 khác Sysmon 1.** 4688 có sẵn trong Windows nhưng thiếu hash và command line của tiến trình cha. Sysmon 1 có hash, parent command line, user và integrity level.
+3. **Telemetry có giá.** Mỗi nguồn thêm vào làm tăng EPS, dung lượng lưu trữ và tải CPU. Cấu hình Sysmon là sự đánh đổi giữa nhìn thấy và chi phí. Đây là việc tuning hằng ngày của kỹ sư EDR.
+
+| Sysmon ID | Ý nghĩa | Kỹ thuật tấn công điển hình |
+|---|---|---|
+| 1 | Tạo tiến trình | gần như mọi thứ, PowerShell mã hoá (T1059.001) |
+| 3 | Kết nối mạng | C2, tải payload |
+| 7 | Nạp DLL | DLL sideloading |
+| 8 | CreateRemoteThread | process injection (T1055) |
+| 10 | Mở tiến trình khác | đọc LSASS lấy credential (T1003.001) |
+| 11 | Tạo file | thả payload, Startup folder |
+| 12/13 | Sửa registry | Run key persistence (T1547.001) |
+| 22 | Truy vấn DNS | C2 theo tên miền |
+
+---
+
+## Bước 1: Bật telemetry trên WINDOWS-ENDPOINT (30 phút)
+
+1. Chép `D:\edr-tools\Sysmon64.exe`, `sysmonconfig.xml` (sysmon-modular) vào `C:\EDRLab\` (thư mục `automation\` đã chép ở Buổi 1, chép lại để có script mới).
+2. PowerShell (Admin):
+   ```powershell
+   Set-ExecutionPolicy -Scope Process Bypass
+   cd C:\EDRLab\automation\windows
+   .\Enable-EndpointTelemetry.ps1 -WhatIf -SysmonPath C:\EDRLab\Sysmon64.exe -SysmonConfig C:\EDRLab\sysmonconfig.xml   # xem trước
+   .\Enable-EndpointTelemetry.ps1 -SysmonPath C:\EDRLab\Sysmon64.exe -SysmonConfig C:\EDRLab\sysmonconfig.xml
+   & { .\Enable-EndpointTelemetry.ps1 -ReportOnly
+    Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled | Format-List
+    Get-Service WazuhSvc | Format-List Name, Status, StartType } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-telemetry-status.txt
+   ```
+   Kết quả mong đợi: `Sysmon64 service Running`, các mục còn lại `on` hoặc `Success and Failure`.
+3. Kiểm tra Sysmon ghi log:
+   ```powershell
+   Get-WinEvent -LogName Microsoft-Windows-Sysmon/Operational -MaxEvents 5 | Format-Table TimeCreated, Id, Message -Wrap
+   ```
+
+## Bước 2: Bật auditd trên UBUNTU-ENDPOINT (15 phút)
+
+Chép `configs/linux/audit-edr.rules` từ repo vào `~/edrlab/` trên Ubuntu, rồi:
+```bash
+sudo apt-get install -y auditd
+sudo cp ~/edrlab/audit-edr.rules /etc/audit/rules.d/
+sudo augenrules --load
+sudo auditctl -l
+```
+Phải thấy các dòng có `-k exec_user`, `identity`, `priv_change`, `persistence`, `edr_tamper`.
+
+## Bước 3: Cấu hình tập trung theo group trên WAZUH-SIEM (20 phút)
+
+```bash
+# chép 2 file agent.conf từ repo lên server trước (scp hoặc nano)
+sudo cp workstations.agent.conf /var/ossec/etc/shared/workstations/agent.conf
+sudo cp servers.agent.conf     /var/ossec/etc/shared/servers/agent.conf
+sudo chown wazuh:wazuh /var/ossec/etc/shared/{workstations,servers}/agent.conf
+sudo /var/ossec/bin/verify-agent-conf          # phải báo OK cho cả hai
+```
+Manager tự đẩy cấu hình xuống agent; agent tự khởi động lại khi nhận cấu hình mới. Đợi 1–2 phút rồi kiểm tra:
+```bash
+{ sudo /var/ossec/bin/verify-agent-conf
+  sudo /var/ossec/bin/agent_groups -S -i <WIN_ID>
+  sudo /var/ossec/bin/agent_groups -S -i <UBU_ID>; } 2>&1 | tee ~/group-config-sync.txt
+```
+Phải báo đã đồng bộ (synchronized). Trên Windows, mở `C:\Program Files (x86)\ossec-agent\shared\agent.conf` thấy đúng nội dung. Đó là bằng chứng cho **OPS-10**.
+
+## Bước 4: Bật lưu toàn bộ sự kiện tạm thời (5 phút)
+
+Để thấy cả sự kiện không thành alert (cần cho bước 5 và Buổi 3), trên WAZUH-SIEM sửa `/var/ossec/etc/ossec.conf`, trong khối `<global>`:
+```xml
+<logall_json>yes</logall_json>
+```
+`sudo systemctl restart wazuh-manager`. Sự kiện thô sẽ nằm ở `/var/ossec/logs/archives/archives.json`. **Nhớ tắt lại ở cuối Buổi 4**, vì file này lớn rất nhanh.
+
+## Bước 5: Bản đồ telemetry, phần quan trọng nhất của buổi (60 phút)
+
+Làm từng hành động vô hại dưới đây, rồi tìm sự kiện tương ứng. Trên WAZUH-SIEM:
+```bash
+sudo tail -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}'
+```
+(nếu `jq` chưa có: `sudo apt-get install -y jq`)
+
+| # | Hành động trên endpoint | Nguồn và Event ID mong đợi |
+|---|---|---|
+| 1 | `cmd.exe /c whoami` | Sysmon 1, Security 4688 |
+| 2 | `powershell -enc dwBoAG8AYQBtAGkA` (là `whoami` mã hoá) | Sysmon 1 (command line còn mã hoá), PowerShell 4104 (thấy `whoami` đã giải mã) |
+| 3 | `Invoke-WebRequest http://<IP_MGR>` | Sysmon 3, 22 |
+| 4 | Tạo file `C:\Users\Public\test.txt` | Sysmon 11, Wazuh FIM (syscheck) |
+| 5 | `reg add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v EDRTest /d calc.exe /f`, sau đó xoá đi | Sysmon 13, Wazuh FIM registry |
+| 6 | `net user edrtest P@ssw0rd123! /add`, sau đó `net user edrtest /delete` | Security 4720, 4726 |
+| 7 | Ghi file EICAR vào `C:\Users\Public\` (Defender đang bật) | Defender 1116/1117 → **COMP-07** |
+| 8 | Ubuntu: `sudo useradd edrtest && sudo userdel edrtest` | auditd key `identity` |
+| 9 | Ubuntu: `echo test \| sudo tee /etc/cron.d/edrtest && sudo rm /etc/cron.d/edrtest` | auditd `persistence`, Wazuh FIM |
+
+Điền từng dòng vào `evidence/TELEMETRY/telemetry-map.md`. Cột quan trọng nhất là **tên field thật** Wazuh giải mã ra (ví dụ `data.win.eventdata.commandLine`): copy đúng từ output, không đoán, vì Buổi 3 viết rule dựa trên các tên này. Với mỗi loại sự kiện, lưu 1 dòng JSON vào `evidence/raw/samples.jsonl` để gửi Claude ở Buổi 3.
+
+Dòng 2 là dòng đáng giá nhất khi phỏng vấn: cùng một lệnh, Sysmon chỉ thấy chuỗi base64, còn 4104 thấy nội dung thật.
+
+## Bước 6: Ghi kết quả và commit (15 phút)
+
+- Chép `windows-telemetry-status.txt` và `group-config-sync.txt` vào `evidence/TELEMETRY/`.
+- **OPS-10:** Pass nếu `verify-agent-conf` OK và cả hai agent đã đồng bộ. Evidence: `evidence/TELEMETRY/group-config-sync.txt`.
+- **COMP-07:** Pass nếu Defender (real-time bật) và Wazuh agent cùng chạy, và alert EICAR của Defender về được manager (dòng 7 của bản đồ). Evidence: `evidence/TELEMETRY/`.
+- Chạy lint test case, commit và push:
+  ```powershell
+  cd automation\python; python -m edrtest.testcase_lint ..\..\test-cases --plan ..\..\test-plan\TEST-PLAN.md; cd ..\..
+  git add evidence/TELEMETRY test-cases
+  git commit -m "session 2: endpoint telemetry and central group config"
+  git push
+  ```
+- Snapshot **`S2-telemetry`** cho 3 VM.
+
+---
+
+## Xong khi
+
+- [ ] Sysmon, 4104, 4688 có command line, auditd đều bật
+- [ ] Hai agent nhận đúng `agent.conf` theo group
+- [ ] `telemetry-map.md` đủ 9 dòng, có tên field thật; 2 file txt trong `evidence/TELEMETRY/`
+- [ ] OPS-10, COMP-07 cập nhật trong CSV; snapshot `S2-telemetry`
+
+## Câu hỏi phỏng vấn
+
+- **Vì sao EDR cần driver kernel?** Để thấy sự kiện ngay khi xảy ra và trước khi tiến trình độc kịp xoá dấu vết. Driver dùng callback do Windows cung cấp (tạo tiến trình, nạp image, mở handle, registry, file qua minifilter), nên chặn được chứ không chỉ ghi lại. Đọc log sau khi đã ghi thì chậm hơn và kẻ tấn công có thể xoá log.
+- **Kẻ tấn công dùng `powershell -enc`, bạn thấy nội dung bằng cách nào?** Script block logging (4104) và AMSI ghi lại nội dung sau khi PowerShell giải mã. Command line chỉ thấy chuỗi base64.
+- **Event 4688 và Sysmon 1 khác nhau thế nào?** Sysmon 1 có hash file, parent command line, ProcessGuid để nối cây tiến trình. 4688 phải bật thêm mới có command line.
+- **Wazuh có phải EDR không?** Wazuh là XDR/SIEM mã nguồn mở có agent. Nó làm được phát hiện và phản ứng ở mức cơ bản, nhưng thiếu sensor kernel riêng, chặn theo thời gian thực, lưu trữ telemetry đầy đủ để săn, và tự bảo vệ mạnh. Lab này đo đúng những khoảng trống đó.

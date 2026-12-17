@@ -1,0 +1,11 @@
+platform,version,arch,package,install,enroll,telemetry,upgrade,uninstall,coexist_defender,status,notes
+Windows,11 23H2,x64,MSI,,,,,,,Not Run,
+Windows,10 22H2,x64,MSI,,,,,,,Not Run,optional; needs existing ISO and licence
+Windows Server,2022,x64,MSI,,,,,,,Not Run,
+Windows Server,2019,x64,MSI,,,,,,,Not Run,optional
+Windows,7 SP1,x86/x64,MSI,,,,,,,Not Run,optional; check vendor support matrix
+Windows Server,2008 R2,x64,MSI,,,,,,,Not Run,optional; check vendor support matrix
+Ubuntu,22.04,x86_64,DEB,,,,,,N/A,Not Run,
+Ubuntu,24.04,x86_64,DEB,,,,,,N/A,Not Run,
+Rocky Linux,9,x86_64,RPM,,,,,,N/A,Not Run,
+Debian,12,x86_64,DEB,,,,,,N/A,Not Run,optional

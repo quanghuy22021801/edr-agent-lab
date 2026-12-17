@@ -1,0 +1,23 @@
+## EDR telemetry for UBUNTU-ENDPOINT
+## Install: sudo cp audit-edr.rules /etc/audit/rules.d/ && sudo augenrules --load
+## Check:   sudo auditctl -l
+
+# Commands run by real users (not daemons)
+-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=4294967295 -k exec_user
+-a always,exit -F arch=b32 -S execve -F auid>=1000 -F auid!=4294967295 -k exec_user
+
+# Account and privilege changes
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k priv_change
+-w /etc/sudoers.d/ -p wa -k priv_change
+
+# Persistence locations
+-w /etc/cron.d/ -p wa -k persistence
+-w /etc/systemd/system/ -p wa -k persistence
+-w /root/.ssh/ -p wa -k persistence
+
+# Tampering with the security agent
+-w /var/ossec/etc/ -p wa -k edr_tamper
+-w /var/ossec/bin/ -p wa -k edr_tamper
