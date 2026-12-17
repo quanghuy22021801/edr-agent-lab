@@ -41,7 +41,7 @@ IP theo sơ đồ SOC V4: `<IP_MGR>` = 10.99.0.1 (Wazuh trên Oracle, qua WireGu
 
 Manager nằm trên Oracle, endpoint đi tới qua tunnel WireGuard trên pfSense. Trước khi kiểm tra agent, xem tunnel: pfSense → **VPN → WireGuard → Status** phải có *latest handshake* trong vòng 2–3 phút; từ endpoint `ping 10.99.0.1` được.
 
-Nếu TCP 1514 không thông, kiểm tra theo thứ tự đường đi: (1) rule pfSense trên zone USER/APP_SERVER cho phép tới 10.99.0.1:1514, (2) tunnel WireGuard còn handshake, (3) Security List/NSG của Oracle mở 1514 cho subnet WireGuard, (4) firewall trên chính VM Oracle (`sudo iptables -L INPUT -n`). Ghi nguyên nhân tìm được vào `ghi-chu.txt`: đây là kiểu sự cố hay gặp nhất khi triển khai agent tới server trên cloud.
+Nếu TCP 1514 không thông, kiểm tra theo thứ tự đường đi: (1) rule pfSense trên zone USER/APP_SERVER cho phép tới 10.99.0.1:1514, (2) tunnel WireGuard còn handshake, (3) iptables trên VM Oracle phải cho phép cổng đó trên `wg0`. Security List của Oracle chỉ cần mở UDP 51820, vì 1514/1515 đi bên trong tunnel. Ghi nguyên nhân tìm được vào `ghi-chu.txt`: đây là kiểu sự cố hay gặp nhất khi triển khai agent tới server trên cloud.
 
 ## Bước 2: Đọc hiện trạng manager (15 phút)
 
@@ -66,13 +66,13 @@ echo "== 8 errors";     sudo grep -iE 'error|warn' /var/ossec/logs/ossec.log | t
 | 1 | Phiên bản manager | Agent không được mới hơn manager; nâng cấp phải theo đúng phiên bản | `WAZUH_VERSION="v4.x.y"` → ghi `<VER>` |
 | 2 | Các tiến trình con | `analysisd` hỏng thì không có alert, `remoted` hỏng thì agent không gửi được gì | tất cả `is running` |
 | 3 | Dịch vụ | Indexer chết thì dashboard trống, dù manager vẫn nhận log | 4 dòng `active` |
-| 4 | Danh sách agent | Biết máy nào đang được giám sát, máy nào mất | agent 001, 005 `Active` |
+| 4 | Danh sách agent | Biết máy nào đang được giám sát, máy nào mất | agent 001, 002 `Active` |
 | 5 | Cổng đang nghe | 1514 nhận sự kiện, 1515 đăng ký, 55000 API | đủ các cổng |
 | 6 | Firewall trên VM | Image Oracle chặn mặc định; cổng nghe rồi vẫn có thể bị chặn | có rule ACCEPT cho 1514/1515 |
 | 7 | Đĩa, RAM | Đĩa đầy thì indexer khoá ghi, alert dừng mà không báo lỗi rõ | còn > 20% đĩa |
 | 8 | Lỗi gần đây | Dấu hiệu sự cố có sẵn trước khi bạn đụng vào | ít hoặc không có lỗi lặp lại |
 
-Xem chi tiết một agent: `sudo /var/ossec/bin/agent_control -i 005` cho biết phiên bản agent, lần keepalive cuối, hệ điều hành.
+Xem chi tiết một agent: `sudo /var/ossec/bin/agent_control -i 002` cho biết phiên bản agent, lần keepalive cuối, hệ điều hành.
 
 ## Bước 3: Kiểm tra agent trên hai endpoint (20 phút)
 
@@ -87,10 +87,10 @@ $A = 'C:\Program Files (x86)\ossec-agent'
 "== 3 network";    Test-NetConnection 10.99.0.1 -Port 1514 | Format-List RemoteAddress, TcpTestSucceeded
                    Test-NetConnection 10.99.0.1 -Port 1515 | Format-List TcpTestSucceeded
 "== 4 route";      tracert -d -h 6 10.99.0.1
-"== 5 fw block";   Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Select-Object DisplayName
+"== 5 fw block";   $r = Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True -ErrorAction SilentlyContinue; if ($r) { $r.DisplayName } else { "no local block" }
 "== 6 registered"; (Get-Item "$A\client.keys").Length -gt 0
 "== 7 agent log";  Get-Content "$A\ossec.log" -Tail 300 | Select-String 'ERROR|WARN|Connected to' | Select-Object -Last 10
-"== 8 clock";      Get-Date; w32tm /query /status | Select-String 'Source|Last Successful'
+"== 8 clock";      Get-Date -Format o; w32tm /query /status | Select-String 'Source|Last Successful'
 } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-connectivity.txt
 Get-Content C:\EDRLab\windows-connectivity.txt
 ```
@@ -115,13 +115,13 @@ echo "== 8 clock";      timedatectl | grep -E 'Local time|synchronized'
 | 1 | Service chạy, tự khởi động | Agent tắt; nếu bị tắt mà không ai làm thì có thể là tấn công (Buổi 7) | `Start-Service WazuhSvc` / `systemctl start wazuh-agent`, rồi đọc log |
 | 2 | Địa chỉ manager trong `ossec.conf` | Agent gửi sai chỗ; hay gặp sau khi đổi IP server (như lúc bạn chuyển Wazuh lên Oracle) | sửa `<address>` thành 10.99.0.1, restart agent |
 | 3 | TCP 1514/1515 tới manager | Mạng chặn ở đâu đó trên đường đi | dò theo bước 4 |
-| 4 | Đường đi | Gói tin phải đi: endpoint → gateway zone trên pfSense → tunnel WireGuard → Oracle. Dừng ở hop nào là lỗi ở đó | rule pfSense, handshake WireGuard, Security List Oracle, iptables trên VM Oracle |
+| 4 | Đường đi | Gói tin đi: endpoint → pfSense → tunnel WireGuard → Oracle. Toàn `*` là bình thường nếu pfSense không cho ICMP; khi đó lấy kết quả TCP ở mục 3 làm chuẩn | rule pfSense, handshake WireGuard, iptables trên `wg0` của VM Oracle |
 | 5 | Rule chặn trên chính máy | Ai đó (hoặc mã độc) chặn agent bằng firewall máy | xoá rule, ghi lại ai tạo |
 | 6 | Đã đăng ký (có `client.keys`) | Chưa có danh tính với manager. **Không mở file này**: nó chứa khoá bí mật của agent | đăng ký lại, cần TCP 1515 |
 | 7 | Log agent | `Connected to the server` là tốt; `Unable to connect` hoặc `Invalid key` chỉ ra nguyên nhân | tra [TROUBLESHOOTING.md](../../support/TROUBLESHOOTING.md) |
 | 8 | Giờ hệ thống | Lệch giờ thì alert hiện sai thời điểm, timeline điều tra sai | đồng bộ NTP |
 
-Phía server xác nhận lại: `sudo /var/ossec/bin/agent_control -i 005` và `-i 001` phải là `Active`, keepalive trong vòng 1 phút.
+Phía server xác nhận lại: `sudo /var/ossec/bin/agent_control -i 002` và `-i 001` phải là `Active`, keepalive trong vòng 1 phút.
 
 Sửa được lỗi nào thì chạy lại khối lệnh, lưu đè file txt, và ghi một dòng vào `ghi-chu.txt`: vấn đề → nguyên nhân → cách sửa. Lỗi thật đã xử lý là phần đáng giá nhất của báo cáo.
 

@@ -11,7 +11,7 @@ _The diagram shows the earlier on-premises Wazuh in the SOC zone; the manager ha
 | Role in runbooks | Machine | Zone | IP | Wazuh agent |
 |---|---|---|---|---|
 | WAZUH-SIEM | Wazuh manager + indexer + dashboard (+ Velociraptor server from session 6) | Oracle Cloud, via WireGuard | 10.99.0.1 | manager |
-| WINDOWS-ENDPOINT | `win-assets-01`, Windows workstation, Sysmon | USER (50) | 10.10.50.30 | 005 |
+| WINDOWS-ENDPOINT | `win-assets-01`, Windows workstation, Sysmon | USER (50) | 10.10.50.30 | 002 |
 | UBUNTU-ENDPOINT | Ubuntu application server, Docker lab, Suricata, auditd | APP_SERVER (30) | 10.10.30.20 | 001 |
 | ATTACKER (optional) | Kali Linux | SEC_TEST (20) | 10.10.20.40 | – |
 | Admin host | physical admin machine, AI-SOC pipeline | ADMIN (210) | 192.168.210.1 | – |
@@ -21,7 +21,7 @@ JumpServer PAM (PAM_MGMT, 10.10.40.10) is not needed. Power on only pfSense, the
 
 Local RAM: pfSense 1 GB + Windows 4 GB + Ubuntu 2 GB ≈ 7 GB; the manager uses Oracle resources.
 
-**Cloud side:** each port below must be open in three places: the pfSense rule on the zone, the Oracle VCN security list / NSG for the WireGuard subnet, and the host firewall of the Oracle VM (Oracle Ubuntu images ship with restrictive iptables rules).
+**Cloud side:** WireGuard terminates on the Oracle VM itself (`wg0`), so the Oracle VCN security list only needs UDP 51820. Each agent port below must be open in two places: the pfSense rule on the zone, and the VM's iptables on `wg0`, inserted before the final REJECT (Oracle Ubuntu images ship with that REJECT rule).
 
 ## Firewall rules this project relies on
 
