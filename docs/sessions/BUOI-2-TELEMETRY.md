@@ -5,7 +5,7 @@
 **Mục tiêu:** bật đủ nguồn dữ liệu trên Windows và Linux qua cấu hình tập trung theo group, rồi chứng minh từng hành động trên endpoint sinh ra sự kiện gì.
 **Thời gian:** khoảng 2,5 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
 **Case:** OPS-10 (cấu hình tập trung đến được agent), COMP-07 (chạy cùng Defender).
-**File dùng (đã có):** `automation/windows/Enable-EndpointTelemetry.ps1`, `configs/wazuh/workstations.agent.conf`, `configs/wazuh/servers.agent.conf`, `configs/linux/audit-edr.rules`.
+**File dùng (đã có):** `configs/wazuh/workstations.agent.conf`, `configs/wazuh/servers.agent.conf`, `configs/linux/audit-edr.rules`.
 
 ## 📌 Nộp cuối buổi: `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-2\`
 
@@ -52,25 +52,58 @@ Ba điểm cần nắm:
 
 ---
 
-## Bước 1: Bật telemetry trên WINDOWS-ENDPOINT (30 phút)
+## Bước 1: Bật telemetry trên win-assets-01 (30 phút)
 
-1. Chép `D:\edr-tools\Sysmon64.exe`, `sysmonconfig.xml` (sysmon-modular) vào `C:\EDRLab\` (thư mục `automation\` đã chép ở Buổi 1, chép lại để có script mới).
-2. PowerShell (Admin):
-   ```powershell
-   Set-ExecutionPolicy -Scope Process Bypass
-   cd C:\EDRLab\automation\windows
-   .\Enable-EndpointTelemetry.ps1 -WhatIf -SysmonPath C:\EDRLab\Sysmon64.exe -SysmonConfig C:\EDRLab\sysmonconfig.xml   # xem trước
-   .\Enable-EndpointTelemetry.ps1 -SysmonPath C:\EDRLab\Sysmon64.exe -SysmonConfig C:\EDRLab\sysmonconfig.xml
-   & { .\Enable-EndpointTelemetry.ps1 -ReportOnly
-    Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled | Format-List
-    Get-Service WazuhSvc | Format-List Name, Status, StartType } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-telemetry-status.txt
-   ```
-   > **📌 LƯU** `windows-telemetry-status.txt` vào `buoi-2\`.
-   Kết quả mong đợi: `Sysmon64 service Running`, các mục còn lại `on` hoặc `Success and Failure`.
-3. Kiểm tra Sysmon ghi log:
-   ```powershell
-   Get-WinEvent -LogName Microsoft-Windows-Sysmon/Operational -MaxEvents 5 | Format-Table TimeCreated, Id, Message -Wrap
-   ```
+Chép `Sysmon64.exe` (trong `Sysmon.zip`) và `sysmonconfig.xml` từ `D:\edr-tools\` vào `C:\EDRLab\`. PowerShell (Admin), làm từng khối:
+
+**1a. Sysmon: cảm biến chính**
+```powershell
+cd C:\EDRLab
+.\Sysmon64.exe -accepteula -i .\sysmonconfig.xml
+Get-Service Sysmon64
+Get-WinEvent -LogName Microsoft-Windows-Sysmon/Operational -MaxEvents 5 | Format-Table TimeCreated, Id -AutoSize
+```
+`-i` cài driver `SysmonDrv` vào kernel cùng service `Sysmon64`, rồi nạp cấu hình. Driver nhận callback từ Windows mỗi khi có tiến trình, kết nối, file, registry. Cấu hình quyết định giữ sự kiện nào. Đổi cấu hình sau này: `.\Sysmon64.exe -c .\sysmonconfig.xml`.
+
+**1b. PowerShell script block logging (4104)**
+```powershell
+$k = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'
+New-Item $k -Force | Out-Null
+Set-ItemProperty $k -Name EnableScriptBlockLogging -Value 1 -Type DWord
+```
+PowerShell ghi lại nội dung script **sau khi giải mã**, nên lệnh `-enc` hay script bị làm rối vẫn hiện nguyên hình.
+
+**1c. Tạo tiến trình kèm command line (4688)**
+```powershell
+auditpol /set /subcategory:"{0CCE922B-69AE-11D9-BED3-505054503030}" /success:enable
+$k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit'
+New-Item $k -Force | Out-Null
+Set-ItemProperty $k -Name ProcessCreationIncludeCmdLine_Enabled -Value 1 -Type DWord
+```
+Nguồn dự phòng có sẵn trong Windows, dùng khi Sysmon bị gỡ. Mặc định 4688 không có command line, nên phải bật thêm khoá registry.
+
+**1d. Quản lý tài khoản và nhóm (4720, 4732…)**
+```powershell
+auditpol /set /subcategory:"{0CCE9235-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable
+auditpol /set /subcategory:"{0CCE9237-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable
+```
+Ghi việc tạo user và thêm vào nhóm Administrators, kỹ thuật persistence rất phổ biến. Dùng GUID thay cho tên subcategory để lệnh chạy được trên Windows mọi ngôn ngữ.
+
+Trong doanh nghiệp, 1b–1d được đẩy bằng **Group Policy** cho cả nghìn máy, còn Sysmon thì triển khai như một phần mềm. Ở đây làm tay để hiểu từng cái.
+
+**1e. Lưu trạng thái**
+```powershell
+& {
+"== sysmon";   Get-Service Sysmon64 | Format-List Name, Status
+"== 4104";     Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'
+"== audit";    auditpol /get /subcategory:"{0CCE922B-69AE-11D9-BED3-505054503030},{0CCE9235-69AE-11D9-BED3-505054503030},{0CCE9237-69AE-11D9-BED3-505054503030}"
+"== defender"; Get-MpComputerStatus | Format-List AMServiceEnabled, RealTimeProtectionEnabled
+"== agent";    Get-Service WazuhSvc | Format-List Name, Status
+} *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-telemetry-status.txt
+```
+> **📌 LƯU** `windows-telemetry-status.txt` vào `buoi-2\`.
+
+Script `automation/windows/Enable-EndpointTelemetry.ps1` làm đúng 1a–1e trong một lệnh (tuỳ chọn, để đối chiếu).
 
 ## Bước 2: Bật auditd trên UBUNTU-ENDPOINT (15 phút)
 
