@@ -37,11 +37,9 @@ Không cần chụp ảnh. Nộp xong thì nhắn Claude **"xong buổi 1"**: Cl
 
 Bật **pfSense** trước, rồi **WAZUH-SIEM** (đợi 2–3 phút cho indexer lên), sau đó hai endpoint.
 
-| Máy | Lệnh | Ghi vào |
-|---|---|---|
-| WAZUH-SIEM | `hostname -I` | `<IP_MGR>` |
-| WINDOWS-ENDPOINT | `ipconfig` | `<IP_WIN>` |
-| UBUNTU-ENDPOINT | `hostname -I` | `<IP_UBU>` |
+IP theo sơ đồ SOC V4: `<IP_MGR>` = 10.10.10.10, `<IP_WIN>` = 10.10.50.30 (win-assets-01, agent 005), `<IP_UBU>` = 10.10.30.20 (agent 001). Kiểm tra lại bằng `hostname -I` / `ipconfig`; khác thì ghi vào `ghi-chu.txt`.
+
+Vì mọi luồng đi qua pfSense, nếu checker báo `TCP 1514` FAIL thì xem rule pfSense trước (USER/APP_SERVER → 10.10.10.10:1514).
 
 ## Bước 2: Thu thập trên WAZUH-SIEM (10 phút)
 

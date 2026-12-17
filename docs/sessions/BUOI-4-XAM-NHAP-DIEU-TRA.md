@@ -42,7 +42,8 @@ Tên Run key và task được chọn giống phần mềm hợp lệ, đúng nh
 1. Endpoint về snapshot `S2-telemetry`. Kiểm tra rule Buổi 3 vẫn có trên manager: `ls -l /var/ossec/etc/rules/edr_rules.xml`.
 2. Ubuntu: bật SSH (`sudo apt-get install -y openssh-server`), tạo sẵn tài khoản "bị lộ" `devops` có mật khẩu (giả lập credential kẻ tấn công lấy được).
 3. Đồng bộ giờ các máy, ghi giờ bắt đầu.
-4. Một người hai vai: **đóng vai kẻ tấn công** thì chỉ chạy script; **đóng vai analyst** thì chỉ dùng dashboard và log, coi như chưa biết kịch bản.
+4. Kiểm tra pfSense có cho USER (10.10.50.30) SSH sang APP_SERVER (10.10.30.20) không. Nếu bị chặn, **đó là một phát hiện tốt**: phân vùng mạng đã chặn bước lan ngang. Ghi lại, rồi mở rule tạm thời để chạy hết chuỗi, xong thì đóng lại.
+5. Một người hai vai: **đóng vai kẻ tấn công** thì chỉ chạy script; **đóng vai analyst** thì chỉ dùng dashboard và log, coi như chưa biết kịch bản.
 
 ## Bước 2: Chạy tấn công (20 phút)
 

@@ -1,6 +1,6 @@
 # EDR Operations Lab
 
-**Deploy, detect, investigate and respond on Windows and Linux endpoints: the daily work of an EDR / SOC engineer onboarding a customer, built on an existing Wazuh SOC lab.**
+**Deploy, detect, investigate and respond on Windows and Linux endpoints: the daily work of an EDR / SOC engineer onboarding a customer, built on a segmented SOC lab (pfSense, seven zones).**
 
 ![CI](https://github.com/quanghuy22021801/edr-agent-lab/actions/workflows/ci.yml/badge.svg)
 
@@ -25,22 +25,22 @@ A managed security provider takes over a customer's endpoints. The engineer has 
 
 ```mermaid
 flowchart LR
-    subgraph Endpoints
-        W["WINDOWS-ENDPOINT<br/>Wazuh agent · Sysmon<br/>PowerShell 4104 · Defender"]
-        U["UBUNTU-ENDPOINT<br/>Wazuh agent · auditd"]
+    subgraph USER["USER zone 10.10.50.0/24"]
+        W["win-assets-01<br/>Wazuh agent · Sysmon<br/>PowerShell 4104 · Defender"]
     end
-    FW["pfSense<br/>zones · port policy"]
-    subgraph SIEM["WAZUH-SIEM"]
+    subgraph APP["APP_SERVER zone 10.10.30.0/24"]
+        U["Ubuntu server<br/>Wazuh agent · auditd"]
+    end
+    FW["pfSense V4<br/>7 zones · port policy"]
+    subgraph SOC["SOC zone 10.10.10.0/24"]
         M["Wazuh manager<br/>rules as code"]
-        I["Indexer + dashboard"]
-        V["Velociraptor server<br/>live response · hunts"]
+        V["Velociraptor<br/>live response · hunts"]
     end
-    W -->|"TCP 1514/1515"| FW
-    U -->|"TCP 1514/1515"| FW
-    FW --> M --> I
+    W -->|"TCP 1514/1515, 8000"| FW
+    U -->|"TCP 1514/1515, 8000"| FW
+    FW --> M
+    FW --> V
     M -.->|"active response: kill, quarantine, isolate"| W
-    W -->|"TCP 8000"| V
-    U -->|"TCP 8000"| V
 ```
 
 ## Results

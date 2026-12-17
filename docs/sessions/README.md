@@ -23,6 +23,17 @@ Mỗi buổi khoảng 2–3 tiếng, tổng khoảng 3 tuần. Mỗi file buổi
 
 **Bộ case lõi:** khoảng 45 case P1/P2 ở bảng trên. Các case còn lại trong `test-cases/` (tương thích hệ điều hành cũ, GPO, crash dump, 72 giờ, WPR/WPA) giữ nguyên `Not Run` làm phần mở rộng, chỉ làm khi còn thời gian.
 
+## Máy trong runbook
+
+| Tên trong runbook | Máy thật (SOC V4) | IP |
+|---|---|---|
+| WAZUH-SIEM | Wazuh Manager + Indexer | 10.10.10.10 |
+| WINDOWS-ENDPOINT | win-assets-01 (agent 005) | 10.10.50.30 |
+| UBUNTU-ENDPOINT | Ubuntu endpoint (agent 001) | 10.10.30.20 |
+| pfSense | pfSense V4 | gateway từng zone |
+
+Chi tiết zone và rule firewall: [LAB-SETUP.md](../../environment/LAB-SETUP.md).
+
 ## Quy ước chung
 
 - **Nộp bài thay vì tự commit:** chỗ nào có **📌 LƯU** thì lưu file đúng tên vào `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-N\`. Bảng "📌 Nộp cuối buổi" ở đầu mỗi runbook liệt kê đủ file. Cuối buổi nhắn Claude "xong buổi N": Claude rà, xoá thông tin nhạy cảm, viết báo cáo tiếng Anh, cập nhật CSV và đưa lên GitHub.
