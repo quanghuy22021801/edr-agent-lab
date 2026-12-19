@@ -5,11 +5,19 @@
 **Mục tiêu:** viết rule phát hiện các kỹ thuật của chuỗi tấn công INC-01, quản lý rule trong git, CI kiểm tra tự động, và kiểm chứng từng rule bằng Atomic Red Team (cả trường hợp phải bắt lẫn trường hợp không được báo sai).
 **Thời gian:** 2 buổi tối, khoảng 5 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
 **Case:** DET-01, 03, 04, 05, 06, 07, 08 (phát hiện), DET-09 (độ trễ), DET-10 (không báo sai khi dùng bình thường).
-**Tạo trong buổi** (Claude viết dựa trên `telemetry-map.md` của bạn):
-- `detections/wazuh/edr_rules.xml`: rule tuỳ chỉnh, ID 100200–100299
-- `detections/coverage.csv`: ma trận kỹ thuật → telemetry → rule → kết quả
-- `automation/python/edrtest/rule_lint.py` + test + bước CI
-- `automation/linux/detection_latency.sh`: đo thời gian từ sự kiện đến alert
+**Tạo trong buổi:** `detections/wazuh/edr_rules.xml` (rule ID 100200–100299), `detections/coverage.csv`. Script đo độ trễ và lint rule thì để sau, chỉ làm khi bạn đã làm tay được.
+
+## 📌 Nộp cuối buổi: `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-3\`
+
+| File | Lấy ở bước | Nội dung |
+|---|---|---|
+| `gap-before.txt` | 2 | alert của rule mặc định khi chạy từng kỹ thuật |
+| `edr_rules.xml` | 3–4 | file rule đang chạy trên manager |
+| `rule-tests.txt` | 5 | alert của rule mới, kèm giờ sự kiện để tính độ trễ |
+| `false-positive.txt` | 6 | alert level ≥ 10 trong 30 phút dùng máy bình thường |
+| `ghi-chu.txt` | suốt buổi | giờ chạy từng test, lỗi gặp, mỗi lần tinh chỉnh rule (sửa gì, vì sao) |
+
+Không cần chụp ảnh. Nhắn **"xong buổi 3"** để Claude viết `coverage.csv`, cập nhật case DET và đẩy lên GitHub.
 
 ---
 
@@ -48,85 +56,113 @@
 
 ---
 
-## Bước 1: Cài Atomic Red Team trên WINDOWS-ENDPOINT (30 phút)
+## Bước 1: Cài Atomic Red Team trên win-assets-01 (30 phút)
 
-Cho máy ra Internet tạm thời (hoặc chép thư mục đã tải ở Buổi 0), PowerShell (Admin):
+Atomic Red Team là thư viện test nhỏ. Mỗi test mô phỏng đúng một kỹ thuật ATT&CK và có lệnh dọn dẹp đi kèm. Mục đích là tạo ra **dấu vết thật** để kiểm chứng rule, thay vì đoán xem log trông thế nào.
+
+Mở Internet tạm thời cho máy, PowerShell (Admin):
 ```powershell
-Add-MpPreference -ExclusionPath C:\AtomicRedTeam      # ngoại lệ Defender cho thư mục atomics, ghi lại để gỡ ở Buổi 9
+Add-MpPreference -ExclusionPath C:\AtomicRedTeam
 IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/master/install-atomicredteam.ps1' -UseBasicParsing)
 Install-AtomicRedTeam -getAtomics
 Import-Module C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1 -Force
 Invoke-AtomicTest T1547.001 -ShowDetailsBrief
 ```
-Ngắt Internet lại sau khi cài xong.
+- Dòng 1: Defender sẽ xoá các file test vì chúng giống mã độc. Ngoại lệ này phải ghi vào `ghi-chu.txt` và gỡ ở Buổi 9, vì trong doanh nghiệp mỗi exclusion đều là một lỗ hổng phải giải trình.
+- `-ShowDetailsBrief`: liệt kê các test của kỹ thuật, **chưa chạy gì**. Luôn đọc trước khi chạy.
 
-Mỗi kỹ thuật, xem danh sách test bằng `-ShowDetailsBrief`, chọn test phù hợp, rồi chạy theo thứ tự: `-GetPrereqs` → chạy → chụp → `-Cleanup`. Các test nên dùng:
+Cài xong thì ngắt Internet. Quy trình chạy mỗi test: `-ShowDetails` (đọc lệnh nó sẽ chạy) → `-GetPrereqs` → chạy → `-Cleanup`.
 
-| Kỹ thuật | Test (tìm theo tên trong `-ShowDetailsBrief`) |
+| Kỹ thuật | Test |
 |---|---|
 | T1547.001 | *Reg Key Run* |
 | T1053.005 | test dùng `schtasks` tạo task |
-| T1003.001 | *Dump LSASS.exe Memory using comsvcs.dll* (cần tắt Real-time protection của Defender trong lúc chạy, ghi lại và bật lại ngay) |
-| T1136.001 | *Create a new user in a command prompt*, sau đó thêm vào nhóm Administrators bằng `net localgroup` |
-| T1059.001, T1033, T1087.001 | chạy tay: `powershell -enc ...`, `whoami /all`, `net user`, `ipconfig /all` từ một file `.ps1` đặt trong `C:\Users\Public\` |
+| T1003.001 | *Dump LSASS.exe Memory using comsvcs.dll*. Phải tắt Real-time protection trong lúc chạy, ghi lại, rồi bật lại ngay |
+| T1136.001 | *Create a new user in a command prompt*, sau đó `net localgroup Administrators <user> /add` |
+| T1059.001, T1033, T1087.001 | chạy tay: tạo `C:\Users\Public\recon.ps1` chứa `whoami /all; net user; ipconfig /all`, chạy nó, rồi chạy thêm `powershell -enc dwBoAG8AYQBtAGkA` |
+| T1136.001 Linux | Ubuntu: `sudo useradd -m edrsudo && sudo usermod -aG sudo edrsudo`, sau đó `sudo userdel -r edrsudo` |
 
-## Bước 2: Đo khoảng trống TRƯỚC khi viết rule (45 phút)
+## Bước 2: Đo khoảng trống trước khi viết rule (45 phút)
 
-Chạy từng kỹ thuật trên với **rule mặc định** của Wazuh. Với mỗi kỹ thuật ghi: có alert không, rule ID, level, có map ATT&CK không. Lệnh xem alert mới:
+Trên manager, để lệnh này chạy trong lúc bạn lần lượt chạy các test ở bước 1:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c '{t:.timestamp, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}'
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c '{t:.timestamp, agent:.agent.name, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}' | tee ~/gap-before.txt
 ```
-Bảng này là **gap analysis**: rule mặc định bắt được gì, bỏ sót gì. Đây là thứ khách hàng và người phỏng vấn muốn thấy nhất.
+`alerts.json` chỉ chứa sự kiện **đã khớp rule**. Kỹ thuật nào không có dòng ở đây thì rule mặc định đang bỏ sót, dù sự kiện thô vẫn nằm trong `archives.json`. Ghi vào `ghi-chu.txt` giờ chạy từng test, để biết dòng nào ứng với test nào.
 
-## Bước 3: Viết rule (Claude viết, bạn đọc hiểu) (45 phút)
+Kết quả là **gap analysis**: rule mặc định bắt được gì, bỏ sót gì, alert có level đủ cao để người trực ca để ý hay không. Đây là thứ khách hàng hỏi đầu tiên.
 
-Gửi Claude file `telemetry-map.md`, file `evidence/raw/samples.jsonl` và bảng gap ở bước 2. Claude viết `edr_rules.xml` dựa đúng trên tên field thật của bạn, và giải thích từng rule.
+> **📌 LƯU** `gap-before.txt`.
 
-**Bạn phải tự giải thích được mỗi rule:** bắt hành vi gì, vì sao chọn điều kiện đó, trường hợp nào sẽ bỏ sót, trường hợp nào có thể báo sai.
+## Bước 3: Viết rule (60 phút)
+
+**Tự viết rule đầu tiên** để nắm cấu trúc. Rule bắt PowerShell chạy lệnh mã hoá:
+```xml
+<group name="edr,">
+  <rule id="100210" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-(e|ec|enc\w*)\s</field>
+    <description>Encoded PowerShell command: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+</group>
+```
+| Dòng | Ý nghĩa |
+|---|---|
+| `id` | rule tự viết dùng dải 100000+ để không đụng rule của Wazuh; lab này dùng 100200–100299 |
+| `level` | 0–15. Từ 12 trở lên là mức người trực ca phải xem ngay |
+| `if_group sysmon_event1` | chỉ xét sự kiện đã được rule Sysmon gốc nhận là "tạo tiến trình", không chạy trên mọi log nên nhẹ hơn |
+| `field … image` | tiến trình là PowerShell, dù đã bị đổi tên đường dẫn |
+| `field … commandLine` | có cờ `-e`, `-enc`, `-encodedcommand`. Kẻ tấn công hay viết tắt, nên regex phải bắt cả các dạng ngắn |
+| `$(…)` | đưa command line vào mô tả alert, người trực ca không phải mở chi tiết |
+| `mitre` | gắn kỹ thuật ATT&CK để thống kê độ phủ |
+
+Tên field phải lấy đúng từ `telemetry-raw.jsonl` của Buổi 2 (phần dưới `data.`). Sai một chữ hoa chữ thường là rule không bao giờ bắn.
+
+Các rule còn lại: gửi Claude `gap-before.txt` và `telemetry-raw.jsonl`, Claude viết theo đúng field thật của bạn. Với mỗi rule, bạn phải tự trả lời được bốn câu: bắt hành vi gì, vì sao chọn điều kiện này, cách nào để né nó, trường hợp nào báo sai.
 
 ## Bước 4: Triển khai rule (15 phút)
 
 ```bash
-sudo cp edr_rules.xml /var/ossec/etc/rules/edr_rules.xml
+sudo nano /var/ossec/etc/rules/edr_rules.xml          # dán rule
 sudo chown wazuh:wazuh /var/ossec/etc/rules/edr_rules.xml
-sudo /var/ossec/bin/wazuh-analysisd -t        # kiểm tra cú pháp, không có lỗi mới restart
-sudo systemctl restart wazuh-manager
+sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager
 ```
-Với rule trên log Linux (auth.log), có thể thử nhanh bằng `sudo /var/ossec/bin/wazuh-logtest` rồi dán một dòng log mẫu.
+- `wazuh-analysisd -t`: nạp thử toàn bộ rule mà không khởi động. Rule lỗi mà restart thì manager **dừng phân tích**, cả hệ thống mất phát hiện. Vì vậy dùng `&&`: kiểm tra qua mới restart.
+- Rule trên log Linux (auth.log, audit) thử được ngay bằng `sudo /var/ossec/bin/wazuh-logtest`: dán một dòng log, nó in ra rule nào khớp. Rule Windows thì thử bằng cách chạy lại hành động.
+
+> **📌 LƯU** `edr_rules.xml` (chép từ manager về).
 
 ## Bước 5: Test dương tính và độ trễ (60 phút)
 
-Chạy lại từng kỹ thuật. Mỗi kỹ thuật:
-1. Ghi giờ bắt đầu.
-2. Chạy test.
-3. Đợi alert của rule mới, chụp alert trên dashboard (thấy rule ID, mô tả, MITRE).
-4. `-Cleanup`.
+Chạy lại từng kỹ thuật, mỗi kỹ thuật 3 lần, trong khi manager chạy:
+```bash
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c 'select((.rule.id|tonumber) as $i | $i >= 100200 and $i <= 100299) | {alert:.timestamp, ev:(.data.win.eventdata.utcTime // .predecoder.timestamp // "-"), id:.rule.id, d:.rule.description}' | tee ~/rule-tests.txt
+```
+- `select(...)`: chỉ hiện rule của bạn, bỏ nhiễu.
+- **Độ trễ** (DET-09) = giờ alert (`alert`, giờ manager) trừ giờ sự kiện xảy ra trên máy (`ev`; với Sysmon là `utcTime` theo giờ UTC nên cộng 7 tiếng, với log Linux là giờ ghi trong dòng log). Phép trừ này chỉ đúng khi giờ hai bên đã đồng bộ NTP, đó là lý do lỗi giờ ở Buổi 1 phải sửa trước.
+- Mỗi kỹ thuật lấy 3 lần, ghi giá trị trung vị. Trong lab vài giây là bình thường. Nếu lên hàng phút thì nghi agent đang dồn hàng đợi (Buổi 8).
 
-Độ trễ (**DET-09**): script `detection_latency.sh` (tạo trong buổi) so thời gian sự kiện trên endpoint với thời gian alert trên manager, cho từng lần chạy, rồi tính trung vị và p95. Chạy mỗi kỹ thuật 3 lần để có số liệu.
+> **📌 LƯU** `rule-tests.txt`.
 
 ## Bước 6: Test âm tính (DET-10) (30 phút)
 
-Dùng WINDOWS-ENDPOINT bình thường trong 30 phút: mở trình duyệt, Office/Notepad, cài một phần mềm thông thường, chạy Windows Update nếu có. Đếm alert level ≥ 10 trong khoảng thời gian đó:
+Ghi giờ bắt đầu, rồi dùng máy bình thường trong 30 phút: trình duyệt, Notepad, cài một phần mềm thông thường, Windows Update. Sau đó:
 ```bash
-sudo jq -c 'select(.rule.level >= 10) | {t:.timestamp, id:.rule.id, d:.rule.description}' /var/ossec/logs/alerts/alerts.json | awk -v s="<giờ bắt đầu ISO>" '$0 > s'
+sudo jq -c 'select(.rule.level >= 10 and .timestamp > "<giờ bắt đầu, ví dụ 2026-12-20T20:00>") | {t:.timestamp, id:.rule.id, d:.rule.description, cmd:.data.win.eventdata.commandLine}' /var/ossec/logs/alerts/alerts.json | tee ~/false-positive.txt
 ```
-Mỗi alert sai: ghi nguyên nhân, tinh chỉnh rule (thêm điều kiện loại trừ), chạy lại cả test dương tính để chắc không làm mất phát hiện. **Ghi lại cả quá trình tinh chỉnh.** Đây là câu chuyện phỏng vấn tốt nhất của buổi.
+Một rule báo sai trên máy bình thường thì người trực ca sẽ bỏ qua nó, kể cả lúc nó báo đúng. Mỗi alert sai: tìm điểm chung, thêm điều kiện loại trừ **hẹp nhất có thể** (ví dụ đúng đường dẫn đầy đủ của trình cài đặt, không loại trừ cả `powershell.exe`), rồi chạy lại bước 5 để chắc vẫn bắt được. Ghi từng lần tinh chỉnh vào `ghi-chu.txt`. Đây là câu chuyện phỏng vấn tốt nhất của buổi.
 
-## Bước 7: Ghi kết quả (30 phút)
-
-- Điền `detections/coverage.csv`: trước/sau, rule ID, độ trễ trung vị.
-- Cập nhật DET-01, 03, 04, 05, 06, 07, 08, 09, 10 trong CSV.
-- Đẩy lên GitHub, kiểm tra job lint rule trên CI xanh.
-- **Giữ** `logall_json` bật đến hết Buổi 4 (cần cho điều tra), nhưng kiểm tra dung lượng: `du -sh /var/ossec/logs/archives/`.
-- Commit: `session 3: detection rules as code, validated with Atomic Red Team`.
+> **📌 LƯU** `false-positive.txt`, `ghi-chu.txt`, rồi nhắn **"xong buổi 3"**. Giữ `logall_json` bật đến hết Buổi 4.
 
 ---
 
 ## Kết quả phải có
 
 - [ ] Bảng gap trước khi viết rule
-- [ ] `edr_rules.xml` trong repo, CI lint xanh
-- [ ] Mỗi kỹ thuật: ảnh alert và bản ghi độ trễ
+- [ ] `edr_rules.xml` chạy trên manager, `wazuh-analysisd -t` sạch
+- [ ] Mỗi kỹ thuật có alert của rule mới và độ trễ trung vị
 - [ ] Kết quả 30 phút dùng bình thường (DET-10) và các lần tinh chỉnh
 - [ ] `coverage.csv` đầy đủ; 9 case DET cập nhật
 

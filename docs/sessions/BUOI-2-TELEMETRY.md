@@ -113,8 +113,13 @@ sudo apt-get install -y auditd
 sudo cp ~/edrlab/audit-edr.rules /etc/audit/rules.d/
 sudo augenrules --load
 sudo auditctl -l
+sudo useradd edrprobe && sudo userdel edrprobe && sudo ausearch -k identity -ts recent | tail -5
 ```
-Phải thấy các dòng có `-k exec_user`, `identity`, `priv_change`, `persistence`, `edr_tamper`.
+- `auditd` là cảm biến có sẵn trong kernel Linux, tương tự Sysmon bên Windows. Mỗi rule gắn một **key** (`-k`) để sau này lọc theo hành vi.
+- `augenrules --load` gộp các file trong `rules.d` rồi nạp vào kernel. `auditctl -l` liệt kê những rule **đang chạy thật**, file có trên đĩa chưa chắc đã được nạp.
+- Dòng cuối là test nhanh: tạo rồi xoá một user, sau đó tìm theo key `identity`. Có kết quả tức là cảm biến hoạt động.
+
+Phải thấy các key `exec_user`, `identity`, `priv_change`, `persistence`, `edr_tamper`.
 
 ## Bước 3: Cấu hình tập trung theo group trên WAZUH-SIEM (20 phút)
 
@@ -125,11 +130,17 @@ sudo cp servers.agent.conf     /var/ossec/etc/shared/servers/agent.conf
 sudo chown wazuh:wazuh /var/ossec/etc/shared/{workstations,servers}/agent.conf
 sudo /var/ossec/bin/verify-agent-conf          # phải báo OK cho cả hai
 ```
+Vì sao làm theo group: trong doanh nghiệp không ai sửa tay `ossec.conf` trên từng máy. Cấu hình đặt ở manager, theo nhóm máy, và một thay đổi sẽ áp cho cả nghìn máy. Hai file này nói với agent:
+- `workstations`: đọc kênh Sysmon, PowerShell 4104, Defender; theo dõi file ở `C:\Users\Public` và thư mục Startup; theo dõi registry Run/RunOnce/Services (những chỗ mã độc hay cài để tự chạy lại).
+- `servers`: đọc `audit.log` và theo dõi các thư mục hệ thống.
+
+`verify-agent-conf` kiểm tra cú pháp trước khi đẩy xuống. Đẩy một file XML hỏng xuống là agent mất cấu hình.
+
 Manager tự đẩy cấu hình xuống agent; agent tự khởi động lại khi nhận cấu hình mới. Đợi 1–2 phút rồi kiểm tra:
 ```bash
 { sudo /var/ossec/bin/verify-agent-conf
-  sudo /var/ossec/bin/agent_groups -S -i <WIN_ID>
-  sudo /var/ossec/bin/agent_groups -S -i <UBU_ID>; } 2>&1 | tee ~/group-config-sync.txt
+  sudo /var/ossec/bin/agent_groups -S -i 002
+  sudo /var/ossec/bin/agent_groups -S -i 001; } 2>&1 | tee ~/group-config-sync.txt
 ```
 > **📌 LƯU** `group-config-sync.txt` vào `buoi-2\`.
 Phải báo đã đồng bộ (synchronized). Trên Windows, mở `C:\Program Files (x86)\ossec-agent\shared\agent.conf` thấy đúng nội dung. Đó là bằng chứng cho **OPS-10**.
@@ -140,7 +151,9 @@ Phải báo đã đồng bộ (synchronized). Trên Windows, mở `C:\Program Fi
 ```xml
 <logall_json>yes</logall_json>
 ```
-`sudo systemctl restart wazuh-manager`. Sự kiện thô sẽ nằm ở `/var/ossec/logs/archives/archives.json`. **Nhớ tắt lại ở cuối Buổi 4**, vì file này lớn rất nhanh.
+`sudo systemctl restart wazuh-manager`.
+
+Bản chất: mặc định manager **chỉ lưu sự kiện khớp rule** (vào `alerts.json`), còn lại bỏ đi. Bật `logall_json` thì giữ **mọi** sự kiện. Đây chính là khác biệt giữa SIEM thông thường và EDR: EDR lưu toàn bộ telemetry để săn lại về sau. Sự kiện thô sẽ nằm ở `/var/ossec/logs/archives/archives.json`. **Nhớ tắt lại ở cuối Buổi 4**, vì file này lớn rất nhanh.
 
 ## Bước 5: Bản đồ telemetry, phần quan trọng nhất của buổi (60 phút)
 
@@ -148,6 +161,8 @@ Làm từng hành động vô hại dưới đây, rồi tìm sự kiện tươn
 ```bash
 sudo tail -n 0 -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}' | tee ~/telemetry-events.txt
 ```
+`tail -n 0 -f` chỉ đọc sự kiện mới. `jq` rút 5 field: giờ, máy, Event ID, tiến trình, command line. Đây là các field bạn sẽ dùng để viết rule ở Buổi 3.
+
 Để lệnh này chạy suốt bước 5, xong thì bấm Ctrl+C.
 (nếu `jq` chưa có: `sudo apt-get install -y jq`)
 
@@ -155,11 +170,11 @@ sudo tail -n 0 -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp,
 |---|---|---|
 | 1 | `cmd.exe /c whoami` | Sysmon 1, Security 4688 |
 | 2 | `powershell -enc dwBoAG8AYQBtAGkA` (là `whoami` mã hoá) | Sysmon 1 (command line còn mã hoá), PowerShell 4104 (thấy `whoami` đã giải mã) |
-| 3 | `Invoke-WebRequest http://<IP_MGR>` | Sysmon 3, 22 |
+| 3 | `Test-NetConnection 10.99.0.1 -Port 443` và `Resolve-DnsName edrlab-test.local` | Sysmon 3 (kết nối mạng), 22 (truy vấn DNS) |
 | 4 | Tạo file `C:\Users\Public\test.txt` | Sysmon 11, Wazuh FIM (syscheck) |
 | 5 | `reg add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v EDRTest /d calc.exe /f`, sau đó xoá đi | Sysmon 13, Wazuh FIM registry |
 | 6 | `net user edrtest P@ssw0rd123! /add`, sau đó `net user edrtest /delete` | Security 4720, 4726 |
-| 7 | Ghi file EICAR vào `C:\Users\Public\` (Defender đang bật) | Defender 1116/1117 → **COMP-07** |
+| 7 | Ghi file EICAR vào `C:\Users\Public\` (Defender đang bật): chuỗi chuẩn lấy ở eicar.org, dùng `Set-Content` | Defender 1116/1117 → **COMP-07** |
 | 8 | Ubuntu: `sudo useradd edrtest && sudo userdel edrtest` | auditd key `identity` |
 | 9 | Ubuntu: `echo test \| sudo tee /etc/cron.d/edrtest && sudo rm /etc/cron.d/edrtest` | auditd `persistence`, Wazuh FIM |
 
