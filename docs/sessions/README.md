@@ -44,6 +44,21 @@ Chi tiết zone và rule firewall: [LAB-SETUP.md](../../environment/LAB-SETUP.md
 - **File "sẽ tạo trong buổi":** những rule, script và playbook mà runbook ghi *(tạo trong buổi)* sẽ được viết khi bắt đầu buổi đó, dựa trên dữ liệu thật của lab, không viết sẵn từ trước.
 - **Cuối buổi:** chụp snapshot theo [LAB-SETUP.md](../../environment/LAB-SETUP.md).
 
+### Ảnh cần chụp (cả dự án chỉ 6 ảnh)
+
+Ảnh dùng cho README và báo cáo, để nhà tuyển dụng nhìn là hiểu ngay. Mọi bằng chứng khác đã có trong file txt. Ảnh chụp cả màn hình dashboard, che IP public và user nếu có. Lưu đúng tên vào `buoi-N\`.
+
+| Buổi | Tên file | Chụp gì |
+|---|---|---|
+| 1–2 | không cần | file txt đã đủ |
+| 3 | `alert-100210.png` | Threat Hunting → mở 1 alert rule 100210: thấy rule ID, mô tả có command line, MITRE T1059.001 |
+| 3 | `mitre-coverage.png` | Dashboard → MITRE ATT&CK, lọc 24 giờ: các kỹ thuật rule đã bắt |
+| 4 | `inc01-alerts.png` | Danh sách alert của INC-01 theo thời gian, lọc 2 agent: thấy cả chuỗi tấn công |
+| 5 | `isolation.png` | Sau khi cô lập: agent vẫn `Active` trên dashboard, còn trên máy `Test-NetConnection` ra Internet thất bại |
+| 6 | `velociraptor-hunt.png` | Kết quả một hunt trên GUI Velociraptor, chỗ thấy được thứ Wazuh không báo |
+| 7 | `tamper-alert.png` | Alert khi agent bị dừng hoặc mất kết nối |
+
+
 ## Khi gặp lỗi
 
 | Tình huống | Làm gì |
