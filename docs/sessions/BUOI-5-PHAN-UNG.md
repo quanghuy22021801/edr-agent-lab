@@ -55,6 +55,13 @@ ar() {  # ar <agent_id> '<json args>' "<ly do>"
 ```
 Token hết hạn sau 15 phút, hết thì chạy lại dòng `TOKEN=`. JSON để trong nháy đơn vì bash hiểu `!` trong nháy kép là gọi lịch sử.
 
+**Cách 2, qua giao diện (không cần token):** Dashboard → ☰ → **Server management → Dev Tools**. Dev Tools gọi API bằng chính tài khoản của dashboard:
+```
+PUT /active-response?agents_list=002
+{"command": "!edr-response.cmd", "arguments": ["isolate","x","10.99.0.1"]}
+```
+Bấm ▶ để gửi. Mỗi lần gửi, ghi giờ, lệnh, lý do và kết quả vào `response-actions.txt` bằng tay: đó là audit trail.
+
 ## Bước 1: Thu bằng chứng
 
 Windows, PowerShell (Admin). Kiểm tra trước `Test-NetConnection 1.1.1.1 -Port 443` ra `True` (để so sau khi cô lập).
