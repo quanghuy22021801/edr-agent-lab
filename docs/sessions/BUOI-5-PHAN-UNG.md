@@ -47,14 +47,16 @@ Active response: manager gửi lệnh qua kết nối 1514, agent chạy script 
 **Tài khoản API riêng cho phản ứng** (least privilege), tạo trên dashboard → ☰ → **Server management → Security**:
 1. **Policies → Create policy** `ar-only`: action `active-response:command`, resource `agent:id:*`, effect `allow`.
 2. **Roles → Create role** `edr-responder`, gắn policy `ar-only`.
-3. **Users → Create user** `edr-responder` (đặt mật khẩu), gán role `edr-responder`.
+3. **Users → Create user** `edr-api` (đặt mật khẩu), gán role `edr-responder`.
 
 Tài khoản này chỉ gửi được lệnh phản ứng, không xoá agent hay sửa cấu hình được. Lộ mật khẩu thì thiệt hại cũng nhỏ.
 
 Trên manager:
 ```bash
+mkdir -p ~/edrlab-evidence
 read -s -p "API password: " P; echo
-TOKEN=$(curl -sk -u "edr-responder:$P" -X POST "https://localhost:55000/security/user/authenticate?raw=true")
+TOKEN=$(curl -sk -u "edr-api:$P" -X POST "https://localhost:55000/security/user/authenticate?raw=true")
+echo "${TOKEN:0:3}"   # eyJ = OK; {"title": "Unauthorized" = sai user/mật khẩu
 ar() {  # ar <agent_id> '<json args>' "<ly do>"
   echo "$(date -Is) agent=$1 args=$2 reason=\"$3\"" | tee -a ~/edrlab-evidence/response-actions.txt
   curl -sk -X PUT "https://localhost:55000/active-response?agents_list=$1" \
@@ -73,7 +75,7 @@ Bấm ▶ để gửi. Mỗi lần gửi, ghi giờ, lệnh, lý do và kết qu
 
 ## Bước 1: Thu bằng chứng
 
-Windows, PowerShell (Admin). Kiểm tra trước `Test-NetConnection 1.1.1.1 -Port 443` ra `True` (để so sau khi cô lập).
+Windows, PowerShell (Admin). Tạo thư mục `New-Item -ItemType Directory -Force C:\EDRLab`. Kiểm tra trước `Test-NetConnection 1.1.1.1 -Port 443` ra `True` (để so sau khi cô lập).
 ```powershell
 & {
 "== processes";   Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300
