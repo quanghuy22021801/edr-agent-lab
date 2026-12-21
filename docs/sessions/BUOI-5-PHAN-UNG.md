@@ -27,13 +27,36 @@ Cô lập kiểu EDR = chặn mọi kết nối **trừ kênh về manager**, n�
 
 ---
 
-## Bước 0: Kênh phản ứng từ xa
+## Bước 0: Dựng kênh phản ứng (làm một lần khi triển khai)
 
-Active response: manager gửi lệnh qua kết nối 1514, agent chạy script trong `active-response\bin` bằng SYSTEM. Agent chỉ chạy script nằm trong thư mục đó.
+**Mô hình:** manager **ra lệnh**, agent **thực thi**. Manager chỉ gửi qua kết nối 1514 thông điệp "chạy `edr-response.cmd` với tham số X". Agent chạy file đó bằng SYSTEM, và **chỉ** chạy file nằm trong `active-response\bin`, coi như một whitelist. Vì thế manager hay token có bị chiếm cũng không đẩy được code tuỳ ý xuống endpoint.
 
-**Windows:** chép `automation/active-response/edr-response.ps1` và `.cmd` vào `C:\Program Files (x86)\ossec-agent\active-response\bin\`.
+| Lớp | Doanh nghiệp làm | Lab làm |
+|---|---|---|
+| 1. Nguồn script | git + review + ký số (Authenticode) | `automation/active-response/` trong repo |
+| 2. Phân phối | GPO, Intune hoặc SCCM (Linux: Ansible) đẩy hàng loạt, thử một nhóm máy trước; máy mới tự nhận | chép tay + so hash với repo |
+| 3. Bảo vệ trên endpoint | chỉ SYSTEM và Admins ghi được, FIM báo khi script bị sửa | kiểm ACL + FIM đã có ở Buổi 2 |
+| 4. Khai báo lệnh | `<command>` trên manager | như doanh nghiệp |
+| 5. Quyền ra lệnh | user API least-privilege, token ngắn hạn, audit log | như doanh nghiệp |
+| 6. Tự động hay tay | tự động chỉ cho hành động nhẹ, có `<timeout>` (vd. chặn IP 10 phút); cô lập cả máy do analyst hoặc SOAR có người duyệt; DC và server lõi không cô lập tự động | cô lập bằng tay |
 
-**Manager:** thêm vào `/var/ossec/etc/ossec.conf`, trước `</ossec_config>` cuối:
+> Script có sẵn của Wazuh (`netsh` trên Windows, `firewall-drop` trên Linux) đã nằm trong bộ cài agent và đã khai báo trong `ossec.conf` mặc định, nên chỉ cần thêm khối `<active-response>`. Script tự viết như `edr-response` thì phải làm đủ 6 lớp.
+
+### 0.1 Phân phối và kiểm tra tính toàn vẹn (Windows, PowerShell Admin)
+```powershell
+$bin = "C:\Program Files (x86)\ossec-agent\active-response\bin"
+Copy-Item .\automation\active-response\edr-response.ps1, .\automation\active-response\edr-response.cmd $bin
+Get-FileHash .\automation\active-response\edr-response.ps1, "$bin\edr-response.ps1" | Select-Object Hash, Path
+(Get-Acl $bin).Access | Select-Object IdentityReference, FileSystemRights
+```
+- **`Copy-Item`** đóng vai GPO hoặc Intune.
+- **`Get-FileHash`:** hai hash phải trùng nhau, nghĩa là file trên máy đúng là bản đã review trong git.
+- **`Get-Acl`:** quyền ghi (`Modify` hoặc `FullControl`) chỉ được thuộc về `SYSTEM` và `Administrators`. User thường mà ghi được thì có thể thay script và chiếm quyền SYSTEM.
+
+FIM đã theo dõi thư mục này từ Buổi 2 (`workstations.agent.conf`), nên ai sửa script sẽ sinh alert 550 hoặc 554.
+
+### 0.2 Khai báo lệnh (manager)
+Thêm vào `/var/ossec/etc/ossec.conf`, trước `</ossec_config>` cuối:
 ```xml
 <command>
   <name>edr-response</name>
@@ -44,14 +67,19 @@ Active response: manager gửi lệnh qua kết nối 1514, agent chạy script 
 ```bash
 /var/ossec/bin/wazuh-analysisd -t && systemctl restart wazuh-manager
 ```
-**Tài khoản API riêng cho phản ứng** (least privilege), tạo trên dashboard → ☰ → **Server management → Security**:
+- `<name>` là tên dùng khi ra lệnh. `<executable>` là **tên file**, không phải đường dẫn, vì agent tự tìm trong `active-response\bin`.
+- `timeout_allowed=no`: cô lập không tự hết hạn, phải gỡ bằng lệnh rõ ràng.
+- **Không** thêm khối `<active-response>`, vì cô lập do người quyết sau khi triage.
+- Gọi qua API bằng `!edr-response.cmd` vẫn chạy được khi thiếu khối này, nhưng doanh nghiệp vẫn khai báo để có tên lệnh chuẩn, dùng chung cho SOAR và để tự động hoá sau này.
+
+### 0.3 Quyền ra lệnh (dashboard → ☰ → Server management → Security)
 1. **Policies → Create policy** `ar-only`: action `active-response:command`, resource `agent:id:*`, effect `allow`.
-2. **Roles → Create role** `edr-responder`, gắn policy `ar-only`.
-3. **Users → Create user** `edr-api` (đặt mật khẩu), gán role `edr-responder`.
+2. **Roles → Create role** `edr-responder`, gắn `ar-only`.
+3. **Users → Create user** `edr-api`, gán role `edr-responder`.
 
-Tài khoản này chỉ gửi được lệnh phản ứng, không xoá agent hay sửa cấu hình được. Lộ mật khẩu thì thiệt hại cũng nhỏ.
+User này chỉ gửi được lệnh phản ứng, không xoá agent hay sửa cấu hình. Lộ mật khẩu thì thiệt hại nhỏ.
 
-Trên manager:
+### 0.4 Ra lệnh có audit trail (manager, mỗi phiên làm việc)
 ```bash
 mkdir -p ~/edrlab-evidence
 read -s -p "API password: " P; echo
@@ -64,14 +92,13 @@ ar() {  # ar <agent_id> '<json args>' "<ly do>"
     -d '{"command":"!edr-response.cmd","arguments":'"$2"'}' | tee -a ~/edrlab-evidence/response-actions.txt; echo
 }
 ```
-Token hết hạn sau 15 phút, hết thì chạy lại dòng `TOKEN=`. JSON để trong nháy đơn vì bash hiểu `!` trong nháy kép là gọi lịch sử.
+- `read -s`: mật khẩu không hiện lên màn hình và không vào history.
+- Token hết hạn sau 15 phút; hết thì chạy lại dòng `TOKEN=`.
+- `!edr-response.cmd`: dấu `!` nghĩa là gọi thẳng **tên file script** trong `active-response\bin`. Không có `!` thì phải gọi bằng `<name>` đã khai báo ở 0.2.
+- JSON để trong nháy đơn vì bash hiểu `!` trong nháy kép là gọi lịch sử.
+- `ar` ghi ai làm, lúc nào, lý do và kết quả vào `response-actions.txt`: đó là audit trail.
 
-**Cách 2, qua giao diện (không cần token):** Dashboard → ☰ → **Server management → Dev Tools**. Dev Tools gọi API bằng chính tài khoản của dashboard:
-```
-PUT /active-response?agents_list=002
-{"command": "!edr-response.cmd", "arguments": ["isolate","x","10.99.0.1"]}
-```
-Bấm ▶ để gửi. Mỗi lần gửi, ghi giờ, lệnh, lý do và kết quả vào `response-actions.txt` bằng tay: đó là audit trail.
+**Cách khác, qua giao diện:** ☰ → **Server management → Dev Tools**, chạy `PUT /active-response?agents_list=002` với body `{"command": "!edr-response.cmd", "arguments": ["isolate","x","10.99.0.1"]}`. Dev Tools dùng tài khoản dashboard (quyền rộng hơn), nên phải ghi audit trail bằng tay.
 
 ## Bước 1: Thu bằng chứng
 
