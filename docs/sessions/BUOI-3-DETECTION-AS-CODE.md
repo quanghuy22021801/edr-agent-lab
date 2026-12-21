@@ -25,14 +25,14 @@ Chỉ 2 ảnh, đánh dấu 📷 ở đúng bước. Mọi thứ khác là file 
 
 Rút từ lỗi thật ở Buổi 2, kiểm tra trước để khỏi mất công test lại:
 ```powershell
-C:\Windows\Sysmon64.exe -c | Select-String 'Config file'      # phải trỏ tới sysmonconfig.xml
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; StartTime=(Get-Date).AddHours(-1)} | Group-Object Id | Select-Object Name, Count   # phải có 11, 13, 22, không chỉ 1 và 3
 ```
 ```bash
 grep logall_json /var/ossec/etc/ossec.conf                      # phải là yes
 /var/ossec/bin/agent_control -l                                 # 001, 002 Active
 mkdir -p ~/edrlab-evidence
 ```
-VMware: đã có snapshot `S2-telemetry`. Atomic Red Team sửa hệ thống thật, hỏng thì quay về đó.
+Snapshot `S2-telemetry` cho win-assets-01 (Atomic chỉ chạy trên máy này). Thiếu ổ cứng thì xoá snapshot cũ không dùng trong VMware Snapshot Manager, hoặc dùng restore point thay thế: `Enable-ComputerRestore C:\; Checkpoint-Computer -Description S2-telemetry`.
 
 ---
 
