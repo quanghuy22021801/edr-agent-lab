@@ -3,7 +3,7 @@
 [← Lộ trình](README.md)
 
 **Mục tiêu:** viết rule phát hiện các kỹ thuật của chuỗi tấn công INC-01, quản lý rule trong git, CI kiểm tra tự động, và kiểm chứng từng rule bằng Atomic Red Team (cả trường hợp phải bắt lẫn trường hợp không được báo sai).
-**Thời gian:** 2 buổi tối, khoảng 5 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
+**Thời gian:** 2 buổi tối, khoảng 5 tiếng. **Máy:** Wazuh manager (Oracle), win-assets-01 (002), ubuntu-endpoint (001).
 **Case:** DET-01, 03, 04, 05, 06, 07, 08 (phát hiện), DET-09 (độ trễ), DET-10 (không báo sai khi dùng bình thường).
 **Tạo trong buổi:** `detections/wazuh/edr_rules.xml` (rule ID 100200–100299), `detections/coverage.csv`. Script đo độ trễ và lint rule thì để sau, chỉ làm khi bạn đã làm tay được.
 
@@ -16,8 +16,23 @@
 | `rule-tests.txt` | 5 | alert của rule mới, kèm giờ sự kiện để tính độ trễ |
 | `false-positive.txt` | 6 | alert level ≥ 10 trong 30 phút dùng máy bình thường |
 | `ghi-chu.txt` | suốt buổi | giờ chạy từng test, lỗi gặp, mỗi lần tinh chỉnh rule (sửa gì, vì sao) |
+| 📷 `alert-100210.png` | 5 | ảnh 1 alert của rule tự viết, dùng cho README |
+| 📷 `mitre-coverage.png` | 5 | ảnh trang MITRE ATT&CK của dashboard |
 
-Không cần chụp ảnh. Nhắn **"xong buổi 3"** để Claude viết `coverage.csv`, cập nhật case DET và đẩy lên GitHub.
+Chỉ 2 ảnh, đánh dấu 📷 ở đúng bước. Mọi thứ khác là file txt. Nhắn **"xong buổi 3"** để Claude viết `coverage.csv`, cập nhật case DET và đẩy lên GitHub.
+
+## Trước khi bắt đầu (5 phút)
+
+Rút từ lỗi thật ở Buổi 2, kiểm tra trước để khỏi mất công test lại:
+```powershell
+C:\Windows\Sysmon64.exe -c | Select-String 'Config file'      # phải trỏ tới sysmonconfig.xml
+```
+```bash
+grep logall_json /var/ossec/etc/ossec.conf                      # phải là yes
+/var/ossec/bin/agent_control -l                                 # 001, 002 Active
+mkdir -p ~/edrlab-evidence
+```
+VMware: đã có snapshot `S2-telemetry`. Atomic Red Team sửa hệ thống thật, hỏng thì quay về đó.
 
 ---
 
@@ -86,7 +101,7 @@ Cài xong thì ngắt Internet. Quy trình chạy mỗi test: `-ShowDetails` (đ
 
 Trên manager, để lệnh này chạy trong lúc bạn lần lượt chạy các test ở bước 1:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c '{t:.timestamp, agent:.agent.name, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}' | tee ~/gap-before.txt
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c '{t:.timestamp, agent:.agent.name, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}' | tee ~/edrlab-evidence/gap-before.txt
 ```
 `alerts.json` chỉ chứa sự kiện **đã khớp rule**. Kỹ thuật nào không có dòng ở đây thì rule mặc định đang bỏ sót, dù sự kiện thô vẫn nằm trong `archives.json`. Ghi vào `ghi-chu.txt` giờ chạy từng test, để biết dòng nào ứng với test nào.
 
@@ -138,7 +153,7 @@ sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager
 
 Chạy lại từng kỹ thuật, mỗi kỹ thuật 3 lần, trong khi manager chạy:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c 'select((.rule.id|tonumber) as $i | $i >= 100200 and $i <= 100299) | {alert:.timestamp, ev:(.data.win.eventdata.utcTime // .predecoder.timestamp // "-"), id:.rule.id, d:.rule.description}' | tee ~/rule-tests.txt
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c 'select((.rule.id|tonumber) as $i | $i >= 100200 and $i <= 100299) | {alert:.timestamp, ev:(.data.win.eventdata.utcTime // .predecoder.timestamp // "-"), id:.rule.id, d:.rule.description}' | tee ~/edrlab-evidence/rule-tests.txt
 ```
 - `select(...)`: chỉ hiện rule của bạn, bỏ nhiễu.
 - **Độ trễ** (DET-09) = giờ alert (`alert`, giờ manager) trừ giờ sự kiện xảy ra trên máy (`ev`; với Sysmon là `utcTime` theo giờ UTC nên cộng 7 tiếng, với log Linux là giờ ghi trong dòng log). Phép trừ này chỉ đúng khi giờ hai bên đã đồng bộ NTP, đó là lý do lỗi giờ ở Buổi 1 phải sửa trước.
@@ -146,15 +161,32 @@ sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c 'select((.rule.id|t
 
 > **📌 LƯU** `rule-tests.txt`.
 
+> **📷 CHỤP 1** `alert-100210.png`: Dashboard → **Threat Hunting** → **Events**, lọc `rule.id: 100210`, mở một alert. Khung hình phải có `rule.id`, `rule.description` (có command line), `rule.mitre.id` T1059.001, `agent.name`. Che IP public nếu lộ.
+>
+> **📷 CHỤP 2** `mitre-coverage.png`: chạy xong mọi test, vào **MITRE ATT&CK** → **Dashboard**, khoảng thời gian 24 giờ, lọc `rule.groups: edr` (group đặt trong file rule). Ảnh cho thấy các kỹ thuật rule của bạn đã bắt. Đây là ảnh nhà tuyển dụng hiểu ngay không cần đọc.
+
 ## Bước 6: Test âm tính (DET-10) (30 phút)
 
 Ghi giờ bắt đầu, rồi dùng máy bình thường trong 30 phút: trình duyệt, Notepad, cài một phần mềm thông thường, Windows Update. Sau đó:
 ```bash
-sudo jq -c 'select(.rule.level >= 10 and .timestamp > "<giờ bắt đầu, ví dụ 2026-12-20T20:00>") | {t:.timestamp, id:.rule.id, d:.rule.description, cmd:.data.win.eventdata.commandLine}' /var/ossec/logs/alerts/alerts.json | tee ~/false-positive.txt
+sudo jq -c 'select(.rule.level >= 10 and .timestamp > "<giờ bắt đầu, ví dụ 2026-12-20T20:00>") | {t:.timestamp, id:.rule.id, d:.rule.description, cmd:.data.win.eventdata.commandLine}' /var/ossec/logs/alerts/alerts.json | tee ~/edrlab-evidence/false-positive.txt
 ```
 Một rule báo sai trên máy bình thường thì người trực ca sẽ bỏ qua nó, kể cả lúc nó báo đúng. Mỗi alert sai: tìm điểm chung, thêm điều kiện loại trừ **hẹp nhất có thể** (ví dụ đúng đường dẫn đầy đủ của trình cài đặt, không loại trừ cả `powershell.exe`), rồi chạy lại bước 5 để chắc vẫn bắt được. Ghi từng lần tinh chỉnh vào `ghi-chu.txt`. Đây là câu chuyện phỏng vấn tốt nhất của buổi.
 
-> **📌 LƯU** `false-positive.txt`, `ghi-chu.txt`, rồi nhắn **"xong buổi 3"**. Giữ `logall_json` bật đến hết Buổi 4.
+> **📌 LƯU** `false-positive.txt`.
+
+## Bước 7: Gom file và nộp (10 phút)
+
+Trên manager:
+```bash
+cp /var/ossec/etc/rules/edr_rules.xml ~/edrlab-evidence/
+mkdir -p /tmp/buoi-3 && cp ~/edrlab-evidence/{gap-before.txt,edr_rules.xml,rule-tests.txt,false-positive.txt} /tmp/buoi-3/ && chmod 644 /tmp/buoi-3/*
+```
+Trên Windows (thay `ubuntu` bằng user SSH của bạn):
+```powershell
+scp ubuntu@10.99.0.1:/tmp/buoi-3/* C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-3\
+```
+Thêm 2 ảnh và `ghi-chu.txt`, gửi Claude và nhắn **"xong buổi 3"**. Giữ `logall_json` bật đến hết Buổi 4.
 
 ---
 
@@ -163,6 +195,7 @@ Một rule báo sai trên máy bình thường thì người trực ca sẽ bỏ
 - [ ] Bảng gap trước khi viết rule
 - [ ] `edr_rules.xml` chạy trên manager, `wazuh-analysisd -t` sạch
 - [ ] Mỗi kỹ thuật có alert của rule mới và độ trễ trung vị
+- [ ] 2 ảnh 📷 cho README
 - [ ] Kết quả 30 phút dùng bình thường (DET-10) và các lần tinh chỉnh
 - [ ] `coverage.csv` đầy đủ; 9 case DET cập nhật
 
