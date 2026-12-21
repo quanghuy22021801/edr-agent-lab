@@ -159,7 +159,7 @@ Bản chất: mặc định manager **chỉ lưu sự kiện khớp rule** (vào
 
 Làm từng hành động vô hại dưới đây, rồi tìm sự kiện tương ứng. Trên WAZUH-SIEM:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/archives/archives.json | jq -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}' | tee ~/telemetry-events.txt
+sudo tail -n 0 -f /var/ossec/logs/archives/archives.json | jq --unbuffered -c '{t:.timestamp, a:.agent.name, id:.data.win.system.eventID, img:.data.win.eventdata.image, cmd:.data.win.eventdata.commandLine}' | tee ~/telemetry-events.txt
 ```
 `tail -n 0 -f` chỉ đọc sự kiện mới. `jq` rút 5 field: giờ, máy, Event ID, tiến trình, command line. Đây là các field bạn sẽ dùng để viết rule ở Buổi 3.
 

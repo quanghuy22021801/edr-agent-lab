@@ -101,7 +101,7 @@ Cài xong thì ngắt Internet. Quy trình chạy mỗi test: `-ShowDetails` (đ
 
 Trên manager, để lệnh này chạy trong lúc bạn lần lượt chạy các test ở bước 1:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c '{t:.timestamp, agent:.agent.name, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}' | tee ~/edrlab-evidence/gap-before.txt
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq --unbuffered -c '{t:.timestamp, agent:.agent.name, id:.rule.id, lvl:.rule.level, d:.rule.description, mitre:.rule.mitre.id}' | tee ~/edrlab-evidence/gap-before.txt
 ```
 `alerts.json` chỉ chứa sự kiện **đã khớp rule**. Kỹ thuật nào không có dòng ở đây thì rule mặc định đang bỏ sót, dù sự kiện thô vẫn nằm trong `archives.json`. Ghi vào `ghi-chu.txt` giờ chạy từng test, để biết dòng nào ứng với test nào.
 
@@ -153,7 +153,7 @@ sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager
 
 Chạy lại từng kỹ thuật, mỗi kỹ thuật 3 lần, trong khi manager chạy:
 ```bash
-sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq -c 'select((.rule.id|tonumber) as $i | $i >= 100200 and $i <= 100299) | {alert:.timestamp, ev:(.data.win.eventdata.utcTime // .predecoder.timestamp // "-"), id:.rule.id, d:.rule.description}' | tee ~/edrlab-evidence/rule-tests.txt
+sudo tail -n 0 -f /var/ossec/logs/alerts/alerts.json | jq --unbuffered -c 'select((.rule.id|tonumber) as $i | $i >= 100200 and $i <= 100299) | {alert:.timestamp, ev:(.data.win.eventdata.utcTime // .predecoder.timestamp // "-"), id:.rule.id, d:.rule.description}' | tee ~/edrlab-evidence/rule-tests.txt
 ```
 - `select(...)`: chỉ hiện rule của bạn, bỏ nhiễu.
 - **Độ trễ** (DET-09) = giờ alert (`alert`, giờ manager) trừ giờ sự kiện xảy ra trên máy (`ev`; với Sysmon là `utcTime` theo giờ UTC nên cộng 7 tiếng, với log Linux là giờ ghi trong dòng log). Phép trừ này chỉ đúng khi giờ hai bên đã đồng bộ NTP, đó là lý do lỗi giờ ở Buổi 1 phải sửa trước.
