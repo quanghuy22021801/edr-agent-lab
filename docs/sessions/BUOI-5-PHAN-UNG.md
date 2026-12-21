@@ -3,10 +3,20 @@
 [← Lộ trình](README.md)
 
 **Mục tiêu:** xử lý INC-01 đến khi sạch bằng các hành động phản ứng gửi từ server, có lý do và người duyệt cho từng hành động; sau đó kiểm thử từng hành động như một tính năng sản phẩm (cả trường hợp lỗi).
-**Thời gian:** khoảng 3 tiếng. **Máy:** pfSense, WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT. Endpoint ở trạng thái `S4-compromised`.
-**Case:** DET-11 → DET-18 (Windows), DET-19 (Linux, làm nếu kịp).
-**File đã có:** `automation/active-response/edr-response.ps1` + `.cmd`, `automation/linux/edr-respond.sh`.
-**Tạo trong buổi:** `playbooks/PB-01-host-isolation.md`, `PB-02-malicious-process-and-file.md`, `PB-03-persistence-removal.md`, `PB-04-compromised-account.md`.
+**Thời gian:** khoảng 3 tiếng. **Máy:** win-assets-01 (002) và ubuntu-endpoint (001) đang ở trạng thái bị xâm nhập sau Buổi 4, Wazuh manager.
+**Case:** DET-15, DET-16 (isolate/unisolate), DET-12, 13, 14 nếu làm phần kiểm thử thêm.
+**File đã có:** `automation/active-response/edr-response.ps1` và `.cmd` (hành động phản ứng chạy trên agent).
+**Tạo trong buổi:** mục "Containment, eradication, recovery" của báo cáo INC-01; `playbooks/PB-01…04` (Claude viết từ những gì bạn làm thật).
+
+## 📌 Nộp cuối buổi: `C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-5\`
+
+| File | Lấy ở bước | Nội dung |
+|---|---|---|
+| `triage.txt` | 1 | bằng chứng nhanh trước khi đụng vào máy |
+| `response-actions.txt` | 2, 5 | audit trail trên manager: giờ, máy, hành động, lý do, kết quả API |
+| `active-responses.log` | 2, 5 | log của agent Windows khi thực thi lệnh |
+| `windows-clean.txt`, `ubuntu-clean.txt` | 4 | kiểm tra sạch sau khi dọn |
+| 📷 `isolation.png` | 2 | máy đang bị cô lập nhưng vẫn `Active` trên dashboard |
 
 ---
 
@@ -32,70 +42,185 @@
 
 ---
 
-## Bước 1: Triển khai hành động phản ứng (20 phút)
+## Bước 0: Chuẩn bị kênh phản ứng từ xa (20 phút)
 
-1. Trên WINDOWS-ENDPOINT, chép `edr-response.ps1` và `edr-response.cmd` vào `C:\Program Files (x86)\ossec-agent\active-response\bin\`.
-2. Kiểm tra chạy tay được (với một tiến trình vô hại):
-   ```powershell
-   Start-Process notepad
-   & 'C:\Program Files (x86)\ossec-agent\active-response\bin\edr-response.ps1' -Action kill-process -Target notepad
-   Get-Content 'C:\Program Files (x86)\ossec-agent\active-response\active-responses.log' -Tail 3
-   ```
-3. Trên WAZUH-SIEM, chép `edr-respond.sh` vào `~/edrlab/`, `chmod +x`, thử gửi qua API:
-   ```bash
-   export WAZUH_API_USER=<API_USER>
-   ./edr-respond.sh <WIN_ID> kill-process notepad --reason "test: verify API path"
-   ```
-   Mỗi lệnh được ghi vào `~/edr-response-requests.log` (ai, lúc nào, hành động gì, lý do gì): đó là audit trail.
+EDR khác antivirus ở chỗ analyst **ra lệnh cho máy từ console trung tâm**. Với Wazuh, kênh đó là *active response*: manager gửi lệnh xuống agent qua chính kết nối 1514, agent chạy một script trong thư mục `active-response\bin` bằng quyền SYSTEM.
 
-## Bước 2: Xử lý INC-01 theo thứ tự (60 phút)
+**Windows:** chép `edr-response.ps1` và `edr-response.cmd` từ repo vào `C:\Program Files (x86)\ossec-agent\active-response\bin\`. Agent chỉ chạy script nằm trong thư mục này, nên kẻ tấn công không thể bắt agent chạy file tuỳ ý.
 
-Ghi giờ từng bước vào mục 8 của báo cáo INC-01.
+**Manager:** khai báo lệnh trong `/var/ossec/etc/ossec.conf`, đặt trước thẻ `</ossec_config>` cuối cùng:
+```xml
+<command>
+  <name>edr-response</name>
+  <executable>edr-response.cmd</executable>
+  <timeout_allowed>no</timeout_allowed>
+</command>
+```
+```bash
+/var/ossec/bin/wazuh-analysisd -t && systemctl restart wazuh-manager
+```
 
-| # | Việc | Lệnh (WAZUH-SIEM) | Kiểm chứng |
-|---|---|---|---|
-| 1 | Thu bằng chứng nhanh | Trên Windows: `Get-Process`, `Get-NetTCPConnection`, `schtasks /query /fo csv /v` ra file; hoặc làm ở Buổi 6 bằng Velociraptor | Có file trong `incidents/INC-01/evidence/` |
-| 2 | **Isolate** Windows | `./edr-respond.sh <WIN_ID> isolate x <IP_MGR> --reason "INC-01: LSASS dump + lateral SSH"` | `ping <IP_UBU>` thất bại; agent vẫn Active trên dashboard; alert vẫn về |
-| 3 | Kill tiến trình độc còn chạy (nếu có) | `./edr-respond.sh <WIN_ID> kill-process <pid> --reason "..."` | Tiến trình biến mất, log ghi `ok` |
-| 4 | Quarantine script và file dump | `./edr-respond.sh <WIN_ID> quarantine-file 'C:\Users\Public\invoice_update.ps1' --reason "..."` | File chuyển vào `C:\ProgramData\EDRTest\Quarantine\<sha256>.quar` |
-| 5 | Gỡ Run key | `./edr-respond.sh <WIN_ID> remove-run-key OneDriveUpdate --reason "..."` | Autoruns không còn mục này |
-| 6 | Gỡ scheduled task, khoá `svc_backup` | Trên console máy: `schtasks /delete /tn MicrosoftEdgeUpdateCheck /f`, `net user svc_backup /active:no` | Ghi rõ là thao tác tay: script chưa hỗ trợ, đây là một khoảng trống |
-| 7 | Ubuntu: khoá `svc_backup`, đổi mật khẩu `devops`, kill phiên SSH | `sudo usermod -L svc_backup; sudo passwd devops; sudo pkill -KILL -u svc_backup` | `sudo -l -U svc_backup`, `who` |
-| 8 | Kiểm tra sạch | Autoruns, `schtasks /query`, `net localgroup administrators`, FIM không còn thay đổi lạ | Ảnh chụp |
-| 9 | **Unisolate** | `./edr-respond.sh <WIN_ID> unisolate --reason "INC-01 eradication verified"` | Ping và mạng trở lại bình thường |
+**Lấy token API.** Mật khẩu user API `wazuh-wui` nằm trong file cài đặt:
+```bash
+tar -xOf /home/ubuntu/wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt | grep -A1 "'wazuh-wui'"
+read -s -p "API password: " P; echo
+TOKEN=$(curl -sk -u "wazuh-wui:$P" -X POST "https://localhost:55000/security/user/authenticate?raw=true")
+echo ${#TOKEN}      # khác 0 là có token; token hết hạn sau 15 phút, hết thì chạy lại dòng này
+```
+`read -s` để mật khẩu không hiện trên màn hình và không nằm trong lịch sử lệnh.
 
-Điền mục 8 của báo cáo INC-01 với giờ thật: **thời gian từ alert đầu tiên đến khi isolate** chính là số "time to contain" trên README.
+**Hàm gửi lệnh có ghi audit trail.** Mỗi hành động phản ứng phải trả lời được: ai, lúc nào, làm gì, vì sao:
+```bash
+ar() {  # ar <agent_id> '<json args>' "<ly do>"
+  echo "$(date -Is) agent=$1 args=$2 reason=\"$3\"" | tee -a ~/edrlab-evidence/response-actions.txt
+  curl -sk -X PUT "https://localhost:55000/active-response?agents_list=$1" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{"command":"!edr-response.cmd","arguments":'"$2"'}' | tee -a ~/edrlab-evidence/response-actions.txt; echo
+}
+```
+Phần JSON để trong dấu nháy đơn vì trong nháy kép, bash hiểu `!` là lệnh gọi lại lịch sử và báo lỗi. `!edr-response.cmd` nghĩa là chạy đúng file script đó trên agent. `arguments` được agent chuyển cho script qua stdin, script đọc ra hành động và đối tượng.
 
-## Bước 3: Kiểm thử từng hành động như tính năng (60 phút)
+## Bước 1: Thu bằng chứng nhanh (15 phút)
 
-Endpoint về `S2-telemetry`, chép lại script phản ứng vào `active-response\bin`. Làm từng case theo bước trong CSV, chú ý các trường hợp biên trong [active-response/README.md](../../automation/active-response/README.md):
+Thu **trước khi** cô lập hay xoá bất cứ thứ gì: tiến trình, kết nối mạng, phiên đăng nhập là những thứ mất ngay khi bạn can thiệp. Trên win-assets-01, PowerShell (Admin):
+```powershell
+& {
+"== time";        Get-Date -Format o
+"== processes";   Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300
+"== connections"; Get-NetTCPConnection -State Established | Select-Object LocalPort, RemoteAddress, RemotePort, OwningProcess | Format-Table -AutoSize
+"== sessions";    query user
+"== tasks";       schtasks /query /tn MicrosoftEdgeUpdateCheck /v /fo list
+"== run keys";    reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+"== admins";      net localgroup administrators
+"== files";       Get-ChildItem C:\Users\Public -File | Select-Object Name, Length, LastWriteTime
+"== hashes";      Get-FileHash C:\Users\Public\invoice_update.ps1, C:\Users\Public\lsass.dmp -ErrorAction SilentlyContinue | Format-List
+} *>&1 | Out-File -Encoding utf8 C:\EDRLab\triage.txt
+```
+Hash được lấy trước khi cách ly file, để sau này săn cùng file đó trên các máy khác và chứng minh file không bị sửa trong lúc xử lý.
 
-| Case | Điểm cần thử thêm |
-|---|---|
-| DET-12 kill | Kill `lsass.exe` phải bị Windows từ chối; script ghi lỗi chứ không treo |
-| DET-13 quarantine | File đang mở hoặc bị khoá; đường dẫn tiếng Việt; restore lại đúng hash |
-| DET-14 run key | Run key ở HKCU của user khác (script chạy bằng SYSTEM) |
-| DET-15/16 isolate | Isolate 2 lần liên tiếp; unisolate khi chưa isolate; khởi động lại máy khi đang isolate thì còn isolate không? |
-| DET-17 | Kết quả hành động có hiện trên dashboard không (log `active-responses.log`) |
-| DET-18 | Target không tồn tại, action sai tên: phải báo lỗi rõ, không làm gì khác |
-| DET-11 | Chặn IP kẻ tấn công: dùng lệnh có sẵn của Wazuh (`netsh` trên Windows, `firewall-drop` trên Linux); Claude gửi lệnh API cụ thể khi làm |
+> **📌 LƯU** `triage.txt`.
 
-Mỗi kết quả Fail hoặc hành vi bất ngờ → tạo **GitHub Issue** (label `bug`, `area: response`), ghi số vào cột `linked_bug`.
+## Bước 2: Cô lập máy Windows (15 phút)
 
-## Bước 4: Playbook (30 phút)
+Có lan ngang và credential đã lộ, nên **cô lập trước khi dọn**, để kẻ tấn công không phản ứng lại trong lúc bạn xử lý. Trên manager:
+```bash
+ar 002 '["isolate","x","10.99.0.1"]' "INC-01: LSASS dump + lateral SSH to 10.10.30.20"
+```
+Kết quả API phải có `"affected_items": ["002"]`. Script trên agent làm 4 việc:
+1. Xuất toàn bộ chính sách firewall hiện tại ra file để khôi phục được về sau.
+2. Tắt mọi rule "cho phép đi ra".
+3. Thêm đúng một rule cho phép TCP 1514/1515 tới 10.99.0.1.
+4. Đặt mặc định chặn cả chiều vào lẫn chiều ra.
 
-Claude viết 4 playbook từ những gì bạn đã làm thật ở bước 2. Mỗi playbook gồm: khi nào dùng, ai duyệt, các bước, cách kiểm chứng, cách hoàn tác, rủi ro. Bạn đọc và sửa cho khớp thực tế.
+Kết quả là máy bị cắt khỏi mọi thứ, **trừ kênh về manager**. Nhờ vậy vẫn ra lệnh được để gỡ cô lập. Đó là nguyên lý của "Isolate device" trên Defender for Endpoint và CrowdStrike.
 
-Commit: `session 5: response playbooks and INC-01 containment`. Snapshot **`S5-response-ready`** (endpoint sạch, có script phản ứng).
+Kiểm chứng trên Windows:
+```powershell
+Test-NetConnection 1.1.1.1 -Port 443 | Select-Object TcpTestSucceeded     # phải False: mất Internet, không gọi C2 được
+Test-NetConnection 10.10.30.20 -Port 22 | Select-Object TcpTestSucceeded   # phải False: không lan ngang được
+Test-NetConnection 10.99.0.1 -Port 1514 | Select-Object TcpTestSucceeded   # phải True: vẫn quản lý được
+Get-Content 'C:\Program Files (x86)\ossec-agent\active-response\active-responses.log' -Tail 3
+```
+Trên manager: `/var/ossec/bin/agent_control -i 002 | grep -i status` vẫn phải `Active`.
+
+> **📷 CHỤP** `isolation.png`: một ảnh ghép, bên trái dashboard agent 002 `Active`, bên phải cửa sổ PowerShell với các kết quả `Test-NetConnection` ở trên.
+
+## Bước 3: Loại bỏ (40 phút)
+
+Máy đang bị cô lập, bạn thao tác trực tiếp trên console, giống như analyst dùng "live response" của EDR. Từng việc dưới đây đi kèm lý do.
+
+**Windows (PowerShell Admin):**
+```powershell
+# 1. Cách ly script độc: giữ mẫu để phân tích, chỉ Admin/SYSTEM đọc được
+$q = 'C:\ProgramData\EDRTest\Quarantine'; New-Item $q -ItemType Directory -Force | Out-Null
+icacls $q /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' | Out-Null
+$h = (Get-FileHash C:\Users\Public\invoice_update.ps1).Hash
+Move-Item C:\Users\Public\invoice_update.ps1 "$q\$h.quar"
+
+# 2. Xoá file dump LSASS: nó chứa credential thật, giữ lại là thêm rủi ro; hash đã có trong triage.txt
+Remove-Item C:\Users\Public\lsass.dmp -Force
+
+# 3. Gỡ persistence: cả hai điểm, sót một là kẻ tấn công quay lại sau lần đăng nhập tới
+reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v OneDriveUpdate /f
+schtasks /delete /tn MicrosoftEdgeUpdateCheck /f
+
+# 4. Tài khoản do kẻ tấn công tạo: gỡ khỏi Administrators rồi xoá
+net localgroup administrators svc_backup /delete
+net user svc_backup /delete
+
+# 5. Defender: chắc chắn đã bật lại, rồi quét nhanh
+Set-MpPreference -DisableRealtimeMonitoring $false; Start-MpScan -ScanType QuickScan
+```
+Vì sao **cách ly** script mà **xoá** file dump: script là mẫu mã độc, cần giữ để phân tích và lấy IOC. File dump là dữ liệu nhạy cảm của chính mình, giữ lại không có ích gì.
+
+Credential: LSASS đã bị dump nên **mọi tài khoản từng đăng nhập máy này phải đổi mật khẩu**, kể cả tài khoản của bạn. Trong lab, đổi mật khẩu `bunny2202` hoặc ít nhất ghi lại khuyến nghị này trong báo cáo.
+
+**Ubuntu** (đăng nhập trực tiếp, không qua `devops`):
+```bash
+sudo pkill -KILL -u svc_backup; sudo pkill -KILL -u devops      # cắt mọi phiên đang mở
+sudo userdel -r svc_backup                                      # xoá tài khoản kẻ tấn công tạo
+sudo passwd devops                                              # đổi mật khẩu tài khoản bị lộ
+sudo gpasswd -d devops sudo                                     # thu hồi quyền sudo nếu không thật sự cần
+sudo ls -la /home/devops/.ssh 2>/dev/null                       # kẻ tấn công hay cài thêm SSH key để quay lại
+```
+Thứ tự: **cắt phiên trước**, rồi mới xoá tài khoản và đổi mật khẩu. Đổi mật khẩu không đóng được phiên SSH đang mở.
+
+## Bước 4: Kiểm tra sạch (15 phút)
+
+**Windows:**
+```powershell
+& {
+"== run";    reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+"== task";   schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
+"== admins"; net localgroup administrators
+"== user";   net user svc_backup 2>&1
+"== public"; Get-ChildItem C:\Users\Public -File | Select-Object Name
+"== quar";   Get-ChildItem C:\ProgramData\EDRTest\Quarantine
+"== av";     Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, QuickScanEndTime
+} *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-clean.txt
+```
+**Ubuntu:**
+```bash
+{ id svc_backup 2>&1; getent group sudo; who; sudo ls -la /home/devops/.ssh 2>&1; } | tee ~/ubuntu-clean.txt
+```
+Kết quả đúng: không còn Run key, task hay user `svc_backup`; nhóm admin và nhóm sudo chỉ còn tài khoản hợp lệ; file độc đã nằm trong Quarantine.
+
+> **📌 LƯU** `windows-clean.txt`, `ubuntu-clean.txt`.
+
+## Bước 5: Gỡ cô lập và đo thời gian (10 phút)
+
+Chỉ gỡ cô lập **sau khi** đã kiểm tra sạch:
+```bash
+ar 002 '["unisolate"]' "INC-01: eradication verified on both hosts"
+```
+Kiểm chứng: `Test-NetConnection 1.1.1.1 -Port 443` trở lại `True`. Chạy thử lệnh này **trước** Bước 2 để biết lúc bình thường máy ra được Internet.
+
+Lấy log agent về: chép `C:\Program Files (x86)\ossec-agent\active-response\active-responses.log` vào `buoi-5\`.
+
+Hai con số cho README, lấy giờ từ `alerts-timeline.txt` (Buổi 4) và `response-actions.txt`:
+- **Time to detect:** từ lúc chạy `-enc` đến alert 100210 (vài giây).
+- **Time to contain:** từ alert nặng đầu tiên đến lệnh isolate. Trong lab con số này dài vì bạn còn đang điều tra; ngoài đời SOC đặt mục tiêu tính bằng phút cho mức P1.
+
+> **📌 LƯU** `response-actions.txt` (từ `~/edrlab-evidence/` trên manager, lấy về bằng `scp` như các buổi trước), `active-responses.log`. Nhắn **"xong buổi 5"**.
+
+## Kiểm thử thêm (tuỳ chọn, nếu còn thời gian)
+
+Thử hành động phản ứng như một tính năng sản phẩm. Mỗi ý chỉ cần một lệnh `ar`:
+- **Cô lập 2 lần liên tiếp:** lần hai phải báo `already isolated`, không được làm hỏng chính sách đã lưu.
+- **Gỡ cô lập khi chưa cô lập:** phải báo lỗi rõ ràng.
+- **Kill tiến trình được bảo vệ** (`["kill-process","lsass"]`): Windows phải từ chối, script ghi lỗi chứ không treo.
+- **Khởi động lại máy khi đang cô lập:** sau reboot máy còn bị cô lập không?
+
+Hành vi nào không như mong đợi thì đó là bug, ghi lại để mở GitHub Issue.
 
 ---
 
 ## Kết quả phải có
 
-- [ ] INC-01 được ngăn chặn, loại bỏ, khôi phục, có giờ từng bước; báo cáo mục 8 hoàn chỉnh
-- [ ] `edr-response-requests.log` (audit trail)
-- [ ] DET-11 → 18 cập nhật, bug (nếu có) trên GitHub Issues
-- [ ] 4 playbook trong `playbooks/`
+- [ ] Cô lập bằng lệnh từ manager, máy vẫn `Active`, không lan ngang được
+- [ ] Đã gỡ hết persistence và tài khoản của kẻ tấn công trên cả 2 máy, có file kiểm tra sạch
+- [ ] Audit trail `response-actions.txt` có lý do cho từng hành động
+- [ ] Ảnh `isolation.png`
 
 ## Câu hỏi phỏng vấn
 
