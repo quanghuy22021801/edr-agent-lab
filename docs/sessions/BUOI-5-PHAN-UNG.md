@@ -59,9 +59,9 @@ Thêm vào `/var/ossec/etc/ossec.conf`, trước `</ossec_config>` cuối:
 - **Thực tế:** muốn tự động thì thêm `<active-response>` gắn với rule. Chỉ tự động hành động nhẹ và có hạn giờ, ví dụ chặn IP brute-force 10 phút. Cô lập cả máy cần người duyệt, vì một alert nhầm có thể làm ngừng việc của cả phòng ban.
 
 ### 0.3 Quyền ra lệnh (dashboard → ☰ → Server management → Security)
-1. **Policies → Create policy** `ar-only`: action `active-response:command`, resource `agent:id:*`, effect `allow`.
-2. **Roles → Create role** `edr-responder`, gắn `ar-only`.
-3. **Users → Create user** `edr-api`, gán role `edr-responder`.
+1. **Policies:** không cần tạo, dùng policy có sẵn `agents_commands_agents` (action `active-response:command`, resource `agent:id:*`, allow). Tạo policy trùng nội dung sẽ báo lỗi 4009, dù đặt tên khác.
+2. **Roles → Create role** `edr-responder`, gắn `agents_commands_agents`.
+3. **Users → Create user** `edr-api`, chỉ gán role `edr-responder`.
 
 - **Vai trò:** tài khoản chỉ gửi được lệnh phản ứng, không xoá agent hay sửa cấu hình.
 - **Thực tế:** SOAR dùng đúng loại tài khoản này. Analyst L1 thường chỉ được xem, L2 trở lên mới được cô lập. Tài khoản này vẫn cô lập được mọi máy, nên mật khẩu phải để trong vault.
