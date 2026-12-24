@@ -90,18 +90,20 @@ ar() {  # ar <agent_id> '<json args>' "<ly do>"
 New-Item -ItemType Directory -Force C:\EDRLab | Out-Null
 Test-NetConnection 1.1.1.1 -Port 443   # True: mốc so sánh trước khi cô lập
 & {
+"== collected";   hostname; Get-Date -Format o
 "== processes";   Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String -Width 300
-"== connections"; Get-NetTCPConnection -State Established | Select-Object RemoteAddress, RemotePort, OwningProcess
+"== connections"; Get-NetTCPConnection -State Established | Select-Object RemoteAddress, RemotePort, OwningProcess | Format-Table | Out-String
 "== sessions";    query user
 "== persistence"; reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run; schtasks /query /tn MicrosoftEdgeUpdateCheck
 "== admins";      net localgroup administrators
-"== hashes";      Get-FileHash C:\Users\Public\invoice_update.ps1, C:\Users\Public\lsass.dmp -ErrorAction SilentlyContinue
+"== hashes";      Get-FileHash C:\Users\Public\invoice_update.ps1, C:\Users\Public\lsass.dmp -ErrorAction SilentlyContinue | Format-List | Out-String
 } *>&1 | Out-File -Encoding utf8 C:\EDRLab\triage.txt
 ```
 - **Vai trò:** chụp trạng thái máy trước khi can thiệp. Mỗi mục trả lời một câu hỏi:
 
 | Mục | Trả lời |
 |---|---|
+| collected | máy nào, lúc nào (không có thì bằng chứng mất giá trị) |
 | processes | cái gì đang chạy, ai gọi nó |
 | connections | đang nói chuyện với đâu (C2, lan ngang) |
 | sessions | ai đang đăng nhập |
@@ -179,9 +181,9 @@ sudo gpasswd -d devops sudo                                  # 4. thu quyền su
 ## Bước 4: Kiểm tra sạch
 
 ```powershell
-& { reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run; schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
-    net localgroup administrators; net user svc_backup 2>&1; Get-ChildItem C:\Users\Public -File | Select-Object Name
-    Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-clean.txt
+& { hostname; Get-Date -Format o; reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run; schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
+    net localgroup administrators; net user svc_backup 2>&1; Get-ChildItem C:\Users\Public -File | Select-Object Name | Out-String
+    Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled | Out-String } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-clean.txt
 ```
 ```bash
 { id svc_backup 2>&1; getent group sudo; who; } | tee ~/ubuntu-clean.txt
