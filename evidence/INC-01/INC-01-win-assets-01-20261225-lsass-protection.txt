@@ -1,0 +1,85 @@
+
+
+TimeCreated : 12/23/2026 2:28:52 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/22/2026 10:36:57 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/22/2026 11:00:57 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/20/2026 2:55:42 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/19/2026 8:41:30 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/19/2026 5:24:53 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/14/2026 3:27:26 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/11/2026 3:19:50 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/11/2026 3:17:14 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 12/10/2026 12:15:22 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/30/2026 4:17:23 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/30/2026 4:09:14 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/29/2026 1:38:15 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/27/2026 1:48:29 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/5/2026 10:20:40 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/4/2026 11:23:57 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/4/2026 12:42:28 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/3/2026 4:46:05 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/3/2026 4:44:26 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 11/3/2026 4:41:37 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/25/2026 4:07:37 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/25/2026 3:45:58 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/25/2026 3:31:20 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/25/2026 3:27:11 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/25/2026 3:26:26 PM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/26/2026 5:20:08 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+TimeCreated : 10/26/2026 5:18:16 AM
+Message     : LSASS.exe was started as a protected process with level: 4.
+
+
+

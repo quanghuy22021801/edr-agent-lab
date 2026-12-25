@@ -58,8 +58,8 @@ flowchart LR
 
 ## Featured incident
 
-**INC-01: workstation intrusion, from encoded PowerShell to credential access and lateral movement** (session 4).
-Write-up, timeline, process tree and containment record: _pending_.
+**INC-01: workstation intrusion, from encoded PowerShell to an attempted credential dump and lateral movement** (sessions 4 and 5).
+Timeline, analysis, response and lessons learned: [incidents/INC-01](incidents/INC-01/README.md).
 
 ## Roadmap
 
@@ -69,8 +69,8 @@ Write-up, timeline, process tree and containment record: _pending_.
 | 1 | Pre-deployment assessment | [current-state report](evidence/BASELINE/current-state.md) | In progress |
 | 2 | Endpoint telemetry | Sysmon, audit and PowerShell logging through central agent config | Not started |
 | 3 | Detection as code | custom rules in git, linted in CI, validated with Atomic Red Team | Not started |
-| 4 | Intrusion and investigation | INC-01 report | Not started |
-| 5 | Response playbooks | kill, quarantine, isolate with approval and rollback | Not started |
+| 4 | Intrusion and investigation | [INC-01 report](incidents/INC-01/README.md) | Done |
+| 5 | Response playbooks | kill, quarantine, isolate with approval and rollback | In progress: INC-01 contained, cleaned and released; DET-15 and DET-16 partly tested |
 | 6 | Live response and hunting | Velociraptor collections and a fleet-wide hunt | Not started |
 | 7 | Agent resilience | tamper and offline tests, tamper detections | Not started |
 | 8 | Operations and performance | rollout, upgrade, health check, tickets, overhead | Not started |

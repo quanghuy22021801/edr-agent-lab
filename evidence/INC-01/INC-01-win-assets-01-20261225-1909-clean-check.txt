@@ -1,0 +1,68 @@
+WIN-ENDPOINT
+2026-12-25T19:09:05.1739962+07:00
+== run key
+
+HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run
+    OneDrive    REG_SZ    "C:\Program Files\Microsoft OneDrive\OneDrive.exe" /background
+
+== task
+schtasks : ERROR: The system cannot find the file specified.
+At line:3 char:22
++ ...    "== task";       schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...file specified.:String)  
+   [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+== admins
+Alias name     administrators
+Comment        Administrators have complete and unrestricted access to the computer/domain
+
+Members
+
+-------------------------------------------------------------------------------
+Administrator
+<lab admin account>
+<lab admin account>
+<lab admin account>
+<lab admin account>
+The command completed successfully.
+
+== svc_backup
+net : The user name could not be found.
+At line:5 char:22
++     "== svc_backup"; net user svc_backup 2>&1
++                      ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (The user name could not be found.:String)  
+   [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+More help is available by typing NET HELPMSG 2221.
+
+== public
+
+Name       
+----       
+desktop.ini
+
+
+
+== quarantine
+
+Name                                                                 
+----                                                                 
+96D7F4BA7A9C9C45DC6E041299A07867A0F3FB0807BB003FFB91858DE791F9F0.quar
+
+
+
+== defender
+
+
+RealTimeProtectionEnabled : True
+QuickScanEndTime          : 12/25/2026 6:39:39 PM
+
+
+
+

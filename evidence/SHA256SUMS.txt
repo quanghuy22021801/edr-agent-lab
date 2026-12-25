@@ -1,0 +1,11 @@
+d866873ec0213bf02be8254b12ab9bbe5bfd39a45c175014e36a24637832fe8f  evidence/BASELINE/current-state.md
+d20c25ed27563bc2f89117470a905568edbdd5fa7b53cfde01ff8df18b8d8df3  evidence/INC-01/INC-01-manager-20261225-2158-response-actions.txt
+3dc0336896cb515fd47fabbf863b99346adae9f3ce99d86fd042bec16eb0f809  evidence/INC-01/INC-01-manager-20261225-2224-response-log-received.txt
+f908ac2007f825516b20dd1b1cfa311a372ee663f7b76129d119a42121490bcd  evidence/INC-01/INC-01-manager-20261225-2225-eradication.txt
+e5f19b58f305424b36e52f2cd955ff277ccdffdffcc2303b68b381b8ab7d22c4  evidence/INC-01/INC-01-ubuntu-endpoint-20261225-1908-clean-check.txt
+3fa8a874f42830f4f4ccf777b7d89f39ffc0399f9cd4e42401950170bdf62fc1  evidence/INC-01/INC-01-win-assets-01-20261225-1603-isolation-test.png
+04f1f1d7d1393945e5c686d078ee707754e0b2c679416c3836b3ace01db788ed  evidence/INC-01/INC-01-win-assets-01-20261225-1909-clean-check.txt
+aa8ddfe1866f740e4ff1493f03f08e7581a293c339d2da32825f01ffd20acde7  evidence/INC-01/INC-01-win-assets-01-20261225-1920-release-test.png
+b9c7ed8a04dba21ba8a85b877ba79c945001ae64c021873c51d62b060635d9c8  evidence/INC-01/INC-01-win-assets-01-20261225-2201-log-retest-and-boot.txt
+fc69476e1850fb4e955f6f8ad90c153adc47e7f59cc160271e1205a3edb8549a  evidence/INC-01/INC-01-win-assets-01-20261225-lsass-protection.txt
+01971c1224cd27dbe52c8a99c3dd890bded6bfff638585be7b774c40e7b1ff0e  evidence/TELEMETRY/telemetry-map.md

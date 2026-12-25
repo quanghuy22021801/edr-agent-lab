@@ -1,0 +1,14 @@
+2026-12-25T08:35:45+07:00 by=ubuntu agent=002 args=["isolate","x","10.99.0.1"] reason="INC-01: LSASS dump attempt + lateral SSH"
+{"title": "Wazuh Internal Error", "detail": "Timeout executing API request", "dapi_errors": {"unknown-node": {"error": "Timeout executing API request", "logfile": "WAZUH_HOME/logs/api.log"}}, "error": 3021}
+2026-12-25T09:06:17+07:00 by=root agent=002 args=["isolate","x","10.99.0.1"] reason="INC-01: LSASS dump attempt + lateral SSH (retry after API timeout)"
+{"title": "Wazuh Internal Error", "detail": "Timeout executing API request", "dapi_errors": {"unknown-node": {"error": "Timeout executing API request", "logfile": "WAZUH_HOME/logs/api.log"}}, "error": 3021}
+2026-12-25T15:45:35+07:00 by=root agent=002 args=["isolate","x","10.99.0.1"] reason="INC-01: LSASS dump attempt + lateral SSH (retry, agent connection recovered)"
+{"data": {"affected_items": ["002"], "total_affected_items": 1, "total_failed_items": 0, "failed_items": []}, "message": "AR command was sent to all agents", "error": 0}
+2026-12-25T16:03:05+07:00 by=root agent=002 args=["isolate","x","10.99.0.1"] reason="INC-01: LSASS dump attempt + lateral SSH (retry, agent connection recovered)"
+{"title": "Unauthorized", "detail": "Invalid token"}
+2026-12-25T16:03:24+07:00 by=root agent=002 args=["isolate","x","10.99.0.1"] reason="INC-01: LSASS dump attempt + lateral SSH (retry, agent connection recovered)"
+{"data": {"affected_items": ["002"], "total_affected_items": 1, "total_failed_items": 0, "failed_items": []}, "message": "AR command was sent to all agents", "error": 0}
+2026-12-25T19:20:19+07:00 by=root agent=002 args=["unisolate"] reason="INC-01: eradication verified"
+{"data": {"affected_items": ["002"], "total_affected_items": 1, "total_failed_items": 0, "failed_items": []}, "message": "AR command was sent to all agents", "error": 0}
+2026-12-25T21:58:15+07:00 by=root agent=002 args=["restore-file","0000"] reason="test: response log fix"
+{"data": {"affected_items": ["002"], "total_affected_items": 1, "total_failed_items": 0, "failed_items": []}, "message": "AR command was sent to all agents", "error": 0}

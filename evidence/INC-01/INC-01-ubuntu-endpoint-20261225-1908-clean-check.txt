@@ -1,0 +1,7 @@
+ubuntu-endpoint
+2026-12-25T19:08:30+07:00
+id: ‘svc_backup’: no such user
+sudo:x:27:<lab-admin>
+uid=1007(devops) gid=1007(devops) groups=1007(devops)
+<lab-admin> pts/0        2026-12-25 18:02 (<admin-host>)
+<lab-admin> pts/1        2026-12-25 18:59 (<admin-host>)

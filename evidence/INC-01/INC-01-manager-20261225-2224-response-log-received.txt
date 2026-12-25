@@ -1,0 +1,1 @@
+2026-12-25T21:58:18	win-assets-01	{"time":"2026-12-25T21:58:18.260+07:00","host":"WIN-ENDPOINT","program":"edr-response","action":"restore-file","target":"0000","result":"error","detail":"hash not in quarantine"}

@@ -12,6 +12,8 @@
 |---|---|
 | `triage.txt` | 1 |
 | `response-actions.txt` (manager) | 2, 5 |
+| `task-evidence.xml`, `svc_backup-evidence.txt`, `lsass-ppl.txt` (Windows) | 3 |
+| `eradication.txt` (manager) | 4 |
 | `active-responses.log` (Windows) | 5 |
 | `windows-clean.txt`, `ubuntu-clean.txt` | 4 |
 | 📷 `isolation.png` | 2 |
@@ -43,6 +45,18 @@ Get-FileHash .\automation\active-response\edr-response.*, "$bin\edr-response.*" 
 - **Vai trò:** đưa "cánh tay" xuống máy. Hash trùng từng cặp nghĩa là đúng bản trong git. ACL phải cho thấy user thường không ghi được, vì ai sửa được script này là chiếm được quyền SYSTEM.
 - **Thực tế:** đẩy hàng loạt bằng GPO, Intune, SCCM hoặc Ansible, script được ký số. EDR thương mại có sẵn chức năng này trong agent. FIM canh thư mục `bin` (đã bật ở Buổi 2), ai sửa script là có alert.
 
+**Cập nhật script về sau**, phát qua nhóm agent thay vì chép tay. Manager (`root`), sau khi `scp` file lên `/tmp`:
+```bash
+install -o wazuh -g wazuh -m 660 /tmp/edr-response.ps1 /var/ossec/etc/shared/workstations/edr-response.ps1
+```
+Windows, sau khoảng một phút (chưa thấy file mới thì `Restart-Service WazuhSvc`):
+```powershell
+cd "C:\Program Files (x86)\ossec-agent"
+Get-FileHash shared\edr-response.ps1          # kiểm trước khi chép đè
+copy shared\edr-response.ps1 active-response\bin\ -Force
+```
+Wazuh chỉ phát tới `shared\`, phải tự chép sang `bin`. Khi phát, nó đổi xuống dòng LF thành CRLF nên hash khác bản trong git. Tính hash đúng để so, chạy trên manager: `sed 's/$/\r/' /tmp/edr-response.ps1 | sha256sum`.
+
 ### 0.2 Khai báo lệnh (manager)
 Thêm vào `/var/ossec/etc/ossec.conf`, trước `</ossec_config>` cuối:
 ```xml
@@ -66,23 +80,45 @@ Thêm vào `/var/ossec/etc/ossec.conf`, trước `</ossec_config>` cuối:
 - **Vai trò:** tài khoản chỉ gửi được lệnh phản ứng, không xoá agent hay sửa cấu hình.
 - **Thực tế:** SOAR dùng đúng loại tài khoản này. Analyst L1 thường chỉ được xem, L2 trở lên mới được cô lập. Tài khoản này vẫn cô lập được mọi máy, nên mật khẩu phải để trong vault.
 
-### 0.4 Hàm ra lệnh (manager, mỗi phiên làm việc)
+### 0.4 Hàm ra lệnh (manager, user `root`)
+Tạo file, làm một lần. File không chứa mật khẩu:
 ```bash
 mkdir -p ~/edrlab-evidence
-read -s -p "API password: " P; echo
-TOKEN=$(curl -sk -u "edr-api:$P" -X POST "https://localhost:55000/security/user/authenticate?raw=true")
-echo "${TOKEN:0:3}"   # eyJ = OK; khác = sai user/mật khẩu
-ar() {  # ar <agent_id> '<json args>' "<ly do>"
+cat > ~/edr-response.sh <<'EOS'
+edr_login() {
+  local P; read -s -p "API password: " P; echo
+  TOKEN=$(curl -sk -u "edr-api:$P" -X POST "https://localhost:55000/security/user/authenticate?raw=true")
+  [ "${TOKEN:0:3}" = "eyJ" ] && echo "Dang nhap OK" || echo "SAI mat khau hoac API loi"
+}
+edr_ar() {  # edr_ar <agent_id> '<json args>' "<ly do>"
   echo "$(date -Is) by=$USER agent=$1 args=$2 reason=\"$3\"" | tee -a ~/edrlab-evidence/response-actions.txt
   curl -sk -X PUT "https://localhost:55000/active-response?agents_list=$1" \
     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
     -d '{"command":"!edr-response.cmd","arguments":'"$2"'}' | tee -a ~/edrlab-evidence/response-actions.txt; echo
 }
+EOS
 ```
-- **Vai trò:** đổi mật khẩu lấy token (hết hạn sau 15 phút, hết thì chạy lại từ dòng `read`), rồi gói việc ra lệnh thành hàm `ar`. Mỗi lần gọi đều ghi giờ, người, máy, lý do và kết quả. Dấu `!` nghĩa là gọi thẳng tên file script.
+Mỗi lần mở terminal (token hết hạn sau 15 phút thì chạy lại `edr_login`):
+```bash
+source ~/edr-response.sh; edr_login
+```
+- **Vai trò:** `edr_login` đổi mật khẩu lấy token. `edr_ar` gửi lệnh và tự ghi giờ, người, máy, lý do, kết quả. Dấu `!` nghĩa là gọi thẳng tên file script.
 - **Thực tế:** nút "Isolate" trên console EDR cũng gọi API như vậy và bắt nhập lý do. Nhật ký này trả lời câu "ai cắt mạng máy này, lúc nào, vì sao" khi audit.
 
-**Cách khác:** ☰ → **Server management → Dev Tools**, chạy `PUT /active-response?agents_list=002` với body `{"command": "!edr-response.cmd", "arguments": ["isolate","x","10.99.0.1"]}`, rồi tự ghi nhật ký bằng tay.
+**Cách khác, chỉ để thử:** ☰ → **Server management → Dev Tools**, dòng đầu là `PUT /active-response?agents_list=002`, JSON `{"command": "!edr-response.cmd", "arguments": ["isolate","x","10.99.0.1"]}` để ở **dòng dưới**. Dev Tools không ghi nhật ký lý do, phải tự ghi.
+
+### 0.5 Thử kênh bằng lệnh vô hại
+**Manager:**
+```bash
+edr_ar 002 '["restore-file","0000"]' "test: response channel"
+```
+**Windows**, sau 10 giây:
+```powershell
+Select-String "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Pattern 'edr-response' | Select-Object -Last 1
+```
+Phải có dòng `hash not in quarantine`. Chữ `error` ở đây là đúng, vì cố tình đưa một hash không tồn tại.
+- **Vai trò:** chứng minh cả đường đi: API, agent, script, nhật ký phía máy. Không đụng tới mạng.
+- **Thực tế:** kênh phản ứng phải được thử định kỳ. Đừng để đến lúc có sự cố mới biết nó hỏng.
 
 ## Bước 1: Thu bằng chứng (Windows, PowerShell Admin)
 
@@ -114,10 +150,11 @@ Test-NetConnection 1.1.1.1 -Port 443   # True: mốc so sánh trước khi cô l
 
 ## Bước 2: Cô lập Windows
 
+**Manager:**
 ```bash
-ar 002 '["isolate","x","10.99.0.1"]' "INC-01: LSASS dump attempt + lateral SSH"
+edr_ar 002 '["isolate","x","10.99.0.1"]' "INC-01: LSASS dump attempt + lateral SSH"
 ```
-Phải thấy `"affected_items": ["002"]`: manager đã gửi lệnh. Máy bị cô lập thật hay chưa thì xem phần kiểm chứng bên dưới.
+Phải thấy `"affected_items": ["002"]`. Đây mới là **đã gửi lệnh**. Đợi khoảng **1 phút** cho script tắt hết rule rồi kiểm chứng. **Chỉ gửi một lần.**
 
 - **Vai trò:** cắt kẻ tấn công khỏi máy mà không tắt máy, nên RAM và file còn nguyên. Trên endpoint, script chạy lần lượt:
 
@@ -130,80 +167,236 @@ Phải thấy `"affected_items": ["002"]`: manager đã gửi lệnh. Máy bị 
 
 - **Thực tế:** tương đương "Network containment" của CrowdStrike hay "Isolate device" của Defender. Làm khi có lan ngang, C2 hoặc lộ credential. DC và server lõi phải có người chịu trách nhiệm duyệt.
 
-Kiểm chứng (thao tác ở console VM, vì RDP sẽ rớt):
+**Kiểm chứng (console VM, vì RDP sẽ rớt):**
 ```powershell
-Test-NetConnection 1.1.1.1 -Port 443     # False: mất Internet, không gọi C2 được
-Test-NetConnection 10.99.0.1 -Port 1514  # True: vẫn quản lý được
+hostname; Get-Date -Format o   # WIN-ENDPOINT, không phải máy host
+Test-NetConnection 1.1.1.1 -Port 443 | Select-Object RemoteAddress, RemotePort, TcpTestSucceeded     # False: hết đường ra Internet
+Test-NetConnection 10.99.0.1 -Port 1514 | Select-Object RemoteAddress, RemotePort, TcpTestSucceeded  # True: vẫn quản lý được
+Get-ChildItem C:\ProgramData\EDRTest | Select-Object Name, LastWriteTime | Format-Table
 ```
-Manager: `/var/ossec/bin/agent_control -i 002 | grep -i status` vẫn `Active`.
-- **Vai trò:** chứng minh đủ hai vế: đã cắt mạng **và** còn điều khiển được.
-- **Thực tế:** console báo "đã gửi lệnh" chưa phải là đã cô lập. Analyst phải kiểm tra rồi mới ghi vào ticket.
+`firewall-before-isolation.wfw` phải có, giờ trùng lúc cô lập. Đây là đường quay về, **không xoá thư mục này**.
+- **Vai trò:** chứng minh đủ ba vế: đã cắt mạng, còn điều khiển được, và gỡ lại được.
+- **Thực tế:** console báo "đã gửi lệnh" chưa phải là đã cô lập. Analyst kiểm tra rồi mới ghi vào ticket.
 
-> **📷** `isolation.png`: dashboard agent 002 `Active` cạnh cửa sổ PowerShell với 2 kết quả trên.
+> **📷** `isolation.png`: cửa sổ PowerShell này cạnh dashboard agent 002 `Active`.
+
+**Khi gặp lỗi:**
+
+| Lỗi | Nguyên nhân | Xử lý |
+|---|---|---|
+| `Invalid token`, `Unauthorized` | token hết hạn hoặc sai mật khẩu | chạy lại `edr_login` |
+| `3021 Timeout executing API request` | agent không trả lời manager | **kiểm tra endpoint trước** vì lệnh có thể đã tới; tìm `Agent key already in use` trong `/var/ossec/logs/ossec.log`; agent ổn định lại rồi mới gửi lại, chưa ổn thì `Restart-Service WazuhSvc` trên endpoint |
+| Cô lập được nhưng log không có dòng `edr-response` | file log đang bị tiến trình khác mở | xem Event 4100 trong `Microsoft-Windows-PowerShell/Operational`; dùng bản script mới, và xem thêm `C:\ProgramData\EDRTest\edr-response-fallback.log` |
+| `edr_ar: command not found` | terminal mới, hàm chưa nạp | `source ~/edr-response.sh` |
+
+Lần gửi lỗi vẫn giữ trong `response-actions.txt`. Lúc cô lập có thể xuất hiện loạt alert 92307 "new service creation": đó là script đang đổi rule firewall, ghi chú vào hồ sơ để khỏi nhầm là tấn công.
 
 ## Bước 3: Loại bỏ
 
-**Windows (PowerShell Admin, đúng user đã bị tấn công vì Run key nằm trong HKCU):**
-```powershell
-# 1. Cách ly script độc
-$q='C:\ProgramData\EDRTest\Quarantine'; New-Item $q -ItemType Directory -Force | Out-Null
-icacls $q /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' | Out-Null
-Move-Item C:\Users\Public\invoice_update.ps1 "$q\$((Get-FileHash C:\Users\Public\invoice_update.ps1).Hash).quar"
-# 2. Xoá file dump nếu có
-Remove-Item C:\Users\Public\lsass.dmp -Force -ErrorAction SilentlyContinue
-# 3. Gỡ persistence
-reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v OneDriveUpdate /f
-schtasks /delete /tn MicrosoftEdgeUpdateCheck /f
-# 4. Xoá tài khoản cài thêm
-net localgroup administrators svc_backup /delete; net user svc_backup /delete
-# 5. Bật lại Defender và quét
-Set-MpPreference -DisableRealtimeMonitoring $false; Start-MpScan -ScanType QuickScan
+Phạm vi INC-01, lấy từ log trên manager:
+
+| Máy | Phải dọn | Giữ nguyên |
+|---|---|---|
+| win-assets-01 (002) | `invoice_update.ps1`, Run key `OneDriveUpdate`, task `MicrosoftEdgeUpdateCheck`, user `svc_backup`, `lsass.dmp` nếu có | 5 tài khoản quản trị hợp lệ của lab (đối chiếu với danh sách của bạn, không ghi tên vào repo công khai) |
+| ubuntu-endpoint (001) | user `svc_backup`, mật khẩu và quyền sudo của `devops` | `bunny2202` |
+
+**Trước khi dọn:** bật máy ảo Ubuntu, rồi kiểm tra trên manager. Cả 001 và 002 phải `Active`. Dọn lúc agent mất kết nối thì manager chưa có log để đối chiếu ở Bước 4.
+```bash
+/var/ossec/bin/agent_control -l
 ```
+
+### 3.1 Windows: giữ bằng chứng
+
+PowerShell Admin, đăng nhập đúng user `bunny2202`, vì Run key nằm trong HKCU của user này.
+```powershell
+whoami                                                                     # ...\bunny2202
+Copy-Item C:\ProgramData\EDRTest\firewall-before-isolation.wfw C:\EDRLab\  # báo lỗi thì DỪNG
+Get-Item C:\EDRLab\firewall-before-isolation.wfw | Select-Object Length, LastWriteTime
+schtasks /query /tn MicrosoftEdgeUpdateCheck /xml > C:\EDRLab\task-evidence.xml
+net user svc_backup > C:\EDRLab\svc_backup-evidence.txt
+Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-Wininit';Id=12} | Select-Object TimeCreated, Message | Format-List | Out-File -Encoding utf8 C:\EDRLab\lsass-ppl.txt
+Get-Content C:\EDRLab\lsass-ppl.txt
+```
+
+| Dòng | Vai trò |
+|---|---|
+| `Copy-Item ... .wfw` | giữ thêm một bản firewall gốc. `unisolate` xoá bản của nó sau khi nạp lại mà không kiểm tra `netsh` có thành công không |
+| `schtasks /xml`, `net user` | lưu cấu hình task và thông tin tài khoản trước khi xoá |
+| `lsass-ppl.txt` | xem LSASS có được bảo vệ (PPL) **lúc bị tấn công** không |
+
+**Đọc `lsass-ppl.txt`:** dump chạy lúc 14:48:37 ngày 21/12. Tìm lần khởi động cuối cùng **trước** giờ đó:
+- Lần đó có dòng `protected process with level: 4`: PPL đã bật, dump theo cách này không đọc được LSASS. Đổi mật khẩu các tài khoản kẻ tấn công đã dùng là đủ.
+- Không có dòng nào như vậy: chưa chứng minh được dump thất bại. Đổi mật khẩu **mọi** tài khoản từng đăng nhập máy này.
+
+Dòng ngày 23/12 là của lần khởi động sau, không dùng để kết luận được.
+
+### 3.2 Windows: dọn
+
+```powershell
+if ((hostname) -ne 'WIN-ENDPOINT') { Write-Warning 'SAI MAY, DUNG LAI' } else {
+  # 1. Cách ly script độc
+  Get-Process Notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+  $q='C:\ProgramData\EDRTest\Quarantine'; $f='C:\Users\Public\invoice_update.ps1'
+  New-Item $q -ItemType Directory -Force | Out-Null
+  icacls $q /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' | Out-Null
+  if (Test-Path $f) { $h=(Get-FileHash $f).Hash; $h; Move-Item $f "$q\$h.quar"; icacls "$q\$h.quar" /reset | Out-Null }
+  # 2. Xoá file dump nếu có
+  Remove-Item C:\Users\Public\lsass.dmp -Force -ErrorAction SilentlyContinue
+  # 3. Gỡ persistence
+  reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v OneDriveUpdate /f
+  schtasks /delete /tn MicrosoftEdgeUpdateCheck /f
+  # 4. Xoá tài khoản cửa hậu
+  net localgroup administrators svc_backup /delete
+  net user svc_backup /delete
+  # 5. Bật lại Defender và quét
+  Set-MpPreference -DisableRealtimeMonitoring $false
+  Start-MpScan -ScanType QuickScan
+}
+```
+SHA256 in ra phải khớp với `triage.txt`: `96D7F4BA7A9C9C45DC6E041299A07867A0F3FB0807BB003FFB91858DE791F9F0`.
 
 | Khối | Vai trò | Thực tế |
 |---|---|---|
-| 1 | Chuyển mẫu vào thư mục khoá quyền, đổi đuôi để không chạy nhầm | EDR quarantine cũng vậy: giữ mẫu để phân tích, khôi phục được nếu nhận nhầm |
-| 2 | Xoá hẳn vì file chứa credential thật. Không có file thì kiểm tra dump có thành công không (Buổi 4, Bước 5) | Dump thành công: đổi mật khẩu mọi tài khoản từng đăng nhập máy này. Bị PPL chặn: chỉ cần đổi các tài khoản kẻ tấn công đã dùng |
+| 1 | Chuyển mẫu vào thư mục khoá quyền, đổi đuôi để không chạy nhầm. `/reset` để file nhận quyền của thư mục cách ly thay vì giữ quyền cũ | EDR quarantine cũng vậy: giữ mẫu để phân tích, khôi phục được nếu nhận nhầm |
+| 2 | Xoá hẳn vì file này có thể chứa credential thật | File dump là bằng chứng nhạy cảm: cần giữ thì mã hoá, giới hạn người đọc |
 | 3 | Gỡ **cả hai** đường quay lại, sót một là tái nhiễm | Tìm cùng tên và cùng hash trên toàn hệ thống, không chỉ máy này |
 | 4 | Bỏ quyền admin rồi xoá tài khoản cửa hậu | Thường **khoá** trước, giữ SID và log cho điều tra, rồi mới xoá |
-| 5 | Khôi phục lớp bảo vệ bị tắt ở Buổi 4 | Bật Tamper Protection để admin cục bộ cũng không tắt được |
+| 5 | Khôi phục lớp bảo vệ bị tắt ở Buổi 4. Máy đang mất mạng nên Defender quét bằng signature đã có | Bật Tamper Protection để admin cục bộ cũng không tắt được |
 
-**Ubuntu** (đăng nhập trực tiếp):
+### 3.3 Ubuntu: giữ bằng chứng
+
+Đăng nhập trực tiếp bằng `bunny2202`, **không** dùng `devops`. Lab chỉ cô lập Windows, vì đó là nơi kẻ tấn công đứng để nhảy sang đây; cắt nó là cắt đường SSH. Máy này vẫn có mạng nên làm **liền sau** Windows. Thực tế nếu nghi có đường vào khác thì cô lập cả hai.
+```bash
+sudo tar czf ~/inc01-homes.tgz /home/devops /home/svc_backup && sudo tar tzf ~/inc01-homes.tgz | wc -l
+sudo find /home/devops /home/svc_backup /root -name authorized_keys -exec ls -l {} \;
+for u in devops svc_backup; do echo "== $u"; sudo crontab -l -u $u; done
+```
+`no crontab for ...` là kết quả tốt. Có key hoặc cron lạ thì lưu lại và xử lý trước khi đi tiếp.
+
+### 3.4 Ubuntu: dọn
+
 ```bash
 sudo pkill -KILL -u svc_backup; sudo pkill -KILL -u devops   # 1. cắt phiên
 sudo userdel -r svc_backup                                   # 2. xoá tài khoản cửa hậu
 sudo passwd devops                                           # 3. đổi mật khẩu đã lộ
 sudo gpasswd -d devops sudo                                  # 4. thu quyền sudo
 ```
+`userdel` báo `mail spool not found` là bình thường.
+
 - **Vai trò:** cắt phiên **trước**, vì đổi mật khẩu không đóng được phiên SSH đang mở. Sau đó mới bịt đường vào lại.
-- **Thực tế:** sao lưu home trước khi `userdel -r` vì trong đó có bằng chứng, và kiểm tra thêm `~/.ssh/authorized_keys` với cron. SSH key không mất khi đổi mật khẩu. Máy bị chiếm quyền root thì thường cài lại từ image sạch.
+- **Thực tế:** `userdel -r` xoá luôn thư mục home, nên phải có `inc01-homes.tgz` trước. SSH key không mất khi đổi mật khẩu, vì vậy phải kiểm tra `authorized_keys`. Máy bị chiếm quyền root thì thường cài lại từ image sạch.
+
+### 3.5 Đóng đường lan ngang (pfSense)
+
+Tắt rule tạm mở ở Buổi 4 (USER → 10.10.30.20, TCP 22) nếu đã tạo. Bước 5 sẽ kiểm tra lại.
 
 ## Bước 4: Kiểm tra sạch
 
+**Windows:**
 ```powershell
-& { hostname; Get-Date -Format o; reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run; schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
-    net localgroup administrators; net user svc_backup 2>&1; Get-ChildItem C:\Users\Public -File | Select-Object Name | Out-String
-    Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled | Out-String } *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-clean.txt
+& { hostname; Get-Date -Format o
+    "== run key";    reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+    "== task";       schtasks /query /tn MicrosoftEdgeUpdateCheck 2>&1
+    "== admins";     net localgroup administrators
+    "== svc_backup"; net user svc_backup 2>&1
+    "== public";     Get-ChildItem C:\Users\Public -File -Force | Select-Object Name | Out-String
+    "== quarantine"; Get-ChildItem C:\ProgramData\EDRTest\Quarantine | Select-Object Name | Out-String
+    "== defender";   Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, QuickScanEndTime | Format-List | Out-String
+} *>&1 | Out-File -Encoding utf8 C:\EDRLab\windows-clean.txt
+Get-Content C:\EDRLab\windows-clean.txt
 ```
+**Ubuntu:**
 ```bash
-{ id svc_backup 2>&1; getent group sudo; who; } | tee ~/ubuntu-clean.txt
+{ hostname; date -Is; id svc_backup; getent group sudo; id devops; who; } 2>&1 | tee ~/ubuntu-clean.txt
 ```
-Đúng khi: không còn Run key `OneDriveUpdate`, task, `svc_backup`; nhóm admin và sudo chỉ còn tài khoản hợp lệ; RTP `True`. Lỗi "không tìm thấy" ở đây là kết quả mong muốn.
 
-- **Vai trò:** kiểm lại từng thứ đã dọn ở Bước 3. Đây là điều kiện để được gỡ cô lập.
+| Kiểm tra | Đạt khi |
+|---|---|
+| Run key | không còn `OneDriveUpdate` (`OneDrive` là của Microsoft, giữ lại) |
+| Task, `svc_backup` | báo không tìm thấy. Lỗi ở đây là kết quả mong muốn |
+| Nhóm Administrators | chỉ còn 5 tài khoản ở cột "Giữ nguyên" |
+| `C:\Users\Public` | không còn `invoice_update.ps1`, `lsass.dmp` |
+| Quarantine | có 1 file `96D7F4...quar` |
+| Defender | `RealTimeProtectionEnabled : True`, `QuickScanEndTime` là hôm nay |
+| Ubuntu | `no such user` với `svc_backup`; nhóm sudo không còn `devops`, `svc_backup` |
+
+**Đối chiếu trên manager** (root), để không chỉ tin vào lời khai của máy từng bị xâm nhập:
+```bash
+S=$(date +%F)     # ngày dọn; phải chạy trong cùng ngày
+grep -E 'svc_backup|OneDriveUpdate|MicrosoftEdgeUpdateCheck|gpasswd' /var/ossec/logs/archives/archives.json \
+ | jq -r --arg s "$S" 'select(.timestamp > $s and (.agent.id=="001" or .agent.id=="002")) | [.timestamp[0:19], .agent.name, (.data.win.eventdata.commandLine // .full_log // "-")[0:160]] | @tsv' \
+ | sort -u | tee ~/edrlab-evidence/eradication.txt
+```
+Phải thấy `reg delete`, `schtasks /delete`, `net user svc_backup /delete` từ win-assets-01 và `userdel` từ ubuntu-endpoint.
+
+- **Vai trò:** kiểm lại từng thứ đã dọn ở Bước 3. **Mọi dòng trong bảng đạt thì mới được gỡ cô lập.**
 - **Thực tế:** là bằng chứng để đóng ticket. Sau đó SOC theo dõi sát máy thêm một thời gian, có alert cũ lặp lại thì mở lại vụ.
 
-## Bước 5: Gỡ cô lập, đo thời gian
+## Bước 5: Gỡ cô lập
 
+Trên manager (root). Chỉ gỡ khi Bước 4 đạt hết và đã có bản dự phòng `.wfw` ở 3.1. Token hết hạn sau 15 phút nên đăng nhập lại:
 ```bash
-ar 002 '["unisolate"]' "INC-01: eradication verified"
+source ~/edr-response.sh; edr_login
+edr_ar 002 '["unisolate"]' "INC-01: eradication verified"
 ```
-`Test-NetConnection 1.1.1.1 -Port 443` trở lại `True`. Chép `C:\Program Files (x86)\ossec-agent\active-response\active-responses.log` và `~/edrlab-evidence/response-actions.txt` (dùng `scp`) vào `buoi-5\`.
+Đợi khoảng 1 phút, rồi kiểm tra trong máy ảo Windows:
+```powershell
+Test-NetConnection 1.1.1.1 -Port 443       # True
+Test-NetConnection 10.99.0.1 -Port 1514    # True
+Test-NetConnection 10.10.30.20 -Port 22    # False: đường lan ngang đã đóng
+Test-Path C:\ProgramData\EDRTest\firewall-before-isolation.wfw                     # False: script đã dọn
+Get-NetFirewallRule -DisplayName 'EDR-Isolation*' -ErrorAction SilentlyContinue    # không ra gì
+Get-Content "C:\Program Files (x86)\ossec-agent\active-response\active-responses.log" -Tail 1
+```
+Dòng log cuối phải là `"action":"unisolate","result":"ok"` (giữa hai trường này có `target`).
 
-- **Vai trò:** nạp lại firewall đã sao lưu. Hai log khớp nhau: `response-actions.txt` là phía **ra lệnh**, `active-responses.log` là phía **thực thi**.
-- **Thực tế:** trả máy cho người dùng khi đã có bằng chứng sạch và người phụ trách đồng ý. Hai số dưới đây là chỉ số SOC báo cáo hằng tháng:
-  - **Time to detect:** từ lúc chạy `-enc` đến alert 100210.
-  - **Time to contain:** từ alert nặng đầu tiên đến lệnh isolate. Nếu làm Buổi 5 khác ngày với Buổi 4 thì ghi rõ, vì số này khi đó là lịch làm lab chứ không phải tốc độ phản ứng.
+| Gặp | Làm |
+|---|---|
+| API trả `Timeout executing API request` (3021) | Xem `/var/ossec/logs/ossec.log`. Có `Agent key already in use` lặp lại thì restart Wazuh agent trên Windows, đợi `Active` rồi gọi lại |
+| API trả `Invalid token` | Token hết hạn, chạy lại `edr_login` |
+| Log báo `no saved policy` hoặc vẫn mất mạng | PowerShell Admin trên máy lab: `netsh advfirewall import C:\EDRLab\firewall-before-isolation.wfw` |
+
+- **Vai trò:** nạp lại đúng firewall trước cô lập, qua chính kênh 1514 đã giữ lại.
+- **Thực tế:** trả máy cho người dùng khi đã có bằng chứng sạch và người phụ trách đồng ý.
+
+## Bước 6: Đo thời gian và nộp
+
+| Chỉ số | Từ | Đến | Kết quả |
+|---|---|---|---|
+| **Time to detect** | 14:44:41.8 ngày 21/12: chạy `-enc` (Sysmon `utcTime`) | 14:44:43.0: alert 100210 | **khoảng 1,2 giây** |
+| **Time to contain** | 14:44:43 ngày 21/12: alert 100210 | 15:45:35 ngày 25/12: lệnh isolate thành công | **khoảng 4 ngày 1 giờ** |
+| **Thời gian loại bỏ** | 15:45:35 ngày 25/12 | giờ trong `windows-clean.txt` | điền |
+
+- **Time to contain ở đây là lịch làm lab**, không phải tốc độ phản ứng. Ghi rõ như vậy trong báo cáo.
+- Hai lần isolate đầu (08:35 và 09:06 ngày 25/12) bị API timeout. Ghi cả vào báo cáo: kênh phản ứng cũng có thể hỏng, nên phải kiểm tra định kỳ.
+- Time to detect so giờ của hai máy, nên chỉ đúng khi cả hai đồng bộ NTP.
+
+**Gom file.** Trên manager (root), gộp nhật ký của cả hai user đã ra lệnh:
+```bash
+mkdir -p /tmp/buoi-5
+cat /home/ubuntu/edrlab-evidence/response-actions.txt /root/edrlab-evidence/response-actions.txt > /tmp/buoi-5/response-actions.txt
+cp /root/edrlab-evidence/eradication.txt /tmp/buoi-5/
+chmod 755 /tmp/buoi-5; chmod 644 /tmp/buoi-5/*
+```
+Trên máy thật:
+```powershell
+New-Item -ItemType Directory -Force C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-5 | Out-Null
+scp wazuh-oci:/tmp/buoi-5/* C:\Users\ASUS\Downloads\edr-agent-lab\nop-bai\buoi-5\
+```
+Chép thêm từ hai máy ảo, theo cách đã dùng với `triage.txt`: các file `.txt` và `.xml` trong `C:\EDRLab` thuộc bảng nộp ở đầu bài, `active-responses.log`, và `~/ubuntu-clean.txt`. **Không** chép `inc01-homes.tgz`, file `.quar` hay `lsass.dmp` vào repo.
+
+- **Vai trò:** hai log phải khớp nhau: `response-actions.txt` là phía **ra lệnh**, `active-responses.log` là phía **thực thi**.
+- **Thực tế:** thời gian phát hiện và thời gian cô lập là chỉ số SOC báo cáo hằng tháng.
+
+### ✅ Xong Buổi 5 khi
+
+- [ ] Có ảnh `isolation.png`, đủ `False` / `True` trên `WIN-ENDPOINT`
+- [ ] Mọi dòng trong bảng Bước 4 đều đạt, trên cả hai máy
+- [ ] `eradication.txt` trên manager khớp với những gì đã dọn
+- [ ] Đã gỡ cô lập: `True` / `True`, agent 002 `Active`
+- [ ] SSH từ Windows sang Ubuntu đã bị chặn
+- [ ] Đã kết luận dump LSASS thành công hay không, và đổi mật khẩu theo kết luận đó
+- [ ] Đủ file trong `nop-bai\buoi-5\`
 
 Nhắn **"xong buổi 5"**.
 
@@ -214,3 +407,5 @@ Nhắn **"xong buổi 5"**.
 - **Khi nào isolate, khi nào chỉ kill?** Isolate khi có lan ngang, C2, credential lộ hoặc chưa rõ phạm vi. Chỉ kill khi chắc chắn là một tiến trình đơn lẻ, không persistence, không kết nối ra ngoài.
 - **Isolate rồi điều khiển máy thế nào?** EDR giữ kênh về server quản lý. Chặn cả kênh đó thì không gỡ cô lập từ xa được: đó là bug nghiêm trọng.
 - **Vì sao quarantine thay vì xoá?** Giữ mẫu để phân tích, lấy IOC săn trên máy khác, khôi phục được nếu nhận nhầm.
+- **API báo thành công là máy đã bị cô lập chưa?** Chưa. Đó là đã gửi lệnh. Phải thử kết nối ngay trên endpoint.
+- **Có alert dump LSASS thì credential đã lộ chưa?** Chưa chắc. Alert bắt theo command line nên chỉ chứng minh có người thử. Phải kiểm tra file dump và PPL.

@@ -1,0 +1,20 @@
+# Clean-up commands as recorded by the manager (archives.json), 2026-12-25, UTC+7.
+# Curated from the full export: audit SYSCALL duplicates, read-only queries and truncated JSON events removed.
+2026-12-25T18:39:12	win-assets-01	C:\\\\WINDOWS\\\\system32\\\\net1 localgroup administrators svc_backup /delete
+2026-12-25T18:39:12	win-assets-01	C:\\\\WINDOWS\\\\system32\\\\net1 user svc_backup /delete
+2026-12-25T18:39:12	win-assets-01	\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\" localgroup administrators svc_backup /delete
+2026-12-25T18:39:12	win-assets-01	\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\" user svc_backup /delete
+2026-12-25T18:39:12	win-assets-01	\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\" delete HKCU\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v OneDriveUpdate /f
+2026-12-25T18:39:12	win-assets-01	\\"C:\\\\WINDOWS\\\\system32\\\\schtasks.exe\\" /delete /tn MicrosoftEdgeUpdateCheck /f
+2026-12-25T18:39:13	win-assets-01	C:\\\\WINDOWS\\\\system32\\\\net1 localgroup administrators svc_backup /delete
+2026-12-25T18:39:13	win-assets-01	C:\\\\WINDOWS\\\\system32\\\\net1 user svc_backup /delete
+2026-12-25T18:39:13	win-assets-01	\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\" user svc_backup /delete
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint sudo[30094]:     root : TTY=pts/1 ; PWD=/root/.ssh ; USER=root ; COMMAND=/usr/bin/pkill -KILL -u svc_backup
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint sudo[30100]:     root : TTY=pts/1 ; PWD=/root/.ssh ; USER=root ; COMMAND=/usr/sbin/userdel -r svc_backup
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint userdel[30102]: delete 'svc_backup' from group 'sudo'
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint userdel[30102]: delete 'svc_backup' from shadow group 'sudo'
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint userdel[30102]: delete user 'svc_backup'
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint userdel[30102]: removed group 'svc_backup' owned by 'svc_backup'
+2026-12-25T19:07:00	ubuntu-endpoint	Dec 25 12:06:59 ubuntu-endpoint userdel[30102]: removed shadow group 'svc_backup' owned by 'svc_backup'
+2026-12-25T19:07:16	ubuntu-endpoint	Dec 25 12:07:15 ubuntu-endpoint gpasswd[30221]: user devops removed by root from group sudo
+2026-12-25T19:07:16	ubuntu-endpoint	Dec 25 12:07:15 ubuntu-endpoint sudo[30219]:     root : TTY=pts/1 ; PWD=/root/.ssh ; USER=root ; COMMAND=/usr/bin/gpasswd -d devops sudo

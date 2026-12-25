@@ -19,6 +19,8 @@
       therefore searches HKU\<user SID> as well as HKLM.
     - Outbound allow rules override the default outbound block, so isolation disables them and
       restores the exported policy on release.
+    - The Wazuh agent keeps active-responses.log open. Add-Content fails on it with "being used by
+      another process", so lines are appended through a stream that allows sharing.
 #>
 [CmdletBinding()]
 param(
@@ -35,6 +37,25 @@ $ErrorActionPreference = 'Stop'
 $QuarantineDir = Join-Path $StateDir 'Quarantine'
 $PolicyBackup = Join-Path $StateDir 'firewall-before-isolation.wfw'
 $DisabledRules = Join-Path $StateDir 'outbound-rules-disabled.txt'
+$FallbackLog = Join-Path $StateDir 'edr-response-fallback.log'
+
+function Add-SharedLine {
+    param([string]$Path, [string]$Line)
+    $dir = Split-Path $Path -Parent
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($Line + "`r`n")
+    $share = [System.IO.FileShare]'ReadWrite, Delete'
+    foreach ($attempt in 1..5) {
+        try {
+            $stream = New-Object System.IO.FileStream $Path, 'Append', 'Write', $share
+            try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+            return
+        } catch {
+            if ($attempt -eq 5) { throw }
+            Start-Sleep -Milliseconds 200
+        }
+    }
+}
 
 function Write-ResponseLog {
     param([string]$Result, [string]$Detail)
@@ -42,9 +63,13 @@ function Write-ResponseLog {
         time = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fffzzz'); host = $env:COMPUTERNAME
         program = 'edr-response'; action = $Action; target = $Target; result = $Result; detail = $Detail
     }
-    $dir = Split-Path $LogFile -Parent
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    Add-Content -Path $LogFile -Value ($entry | ConvertTo-Json -Compress) -Encoding UTF8
+    $line = $entry | ConvertTo-Json -Compress
+    try {
+        Add-SharedLine -Path $LogFile -Line $line
+    } catch {
+        # A logging problem must not stop or fail the response action itself
+        Add-SharedLine -Path $FallbackLog -Line $line
+    }
     Write-Output "$Result $Action $Target $Detail"
 }
 
