@@ -169,7 +169,11 @@ for ioc in svc_backup invoice_update OneDriveUpdate MicrosoftEdgeUpdateCheck lsa
   grep -F "$ioc" $A | jq -r --arg s "$S" 'select(.timestamp > $s) | .agent.name' | sort | uniq -c
 done | tee ~/edrlab-evidence/scope.txt
 ```
-Kết luận cần ra được: máy nào bị ảnh hưởng, tài khoản nào coi như đã lộ (`devops`, mọi tài khoản từng đăng nhập win-assets-01 vì LSASS đã bị dump).
+Kết luận cần ra được: máy nào bị ảnh hưởng, tài khoản nào coi như đã lộ (`devops`; thêm mọi tài khoản từng đăng nhập win-assets-01 **nếu** dump LSASS thành công).
+
+**Dump có thành công không?** Alert 100240 bắt theo command line, nên chỉ chứng minh có người **thử** dump. Phải kiểm thêm:
+- File `lsass.dmp` có từng được tạo không: Sysmon 11 hoặc FIM (554) trên manager.
+- LSASS có chạy ở chế độ bảo vệ (PPL) không: log System, nguồn `Microsoft-Windows-Wininit`, Event ID 12. Có dòng `protected process with level: 4` thì tiến trình thường, kể cả quyền admin, không đọc được bộ nhớ LSASS.
 
 **Khoảng trống:** so `alerts-timeline.txt` với `attacker-log.txt`. Bước nào không có alert? Ví dụ: SSH từ máy người dùng sang server chỉ có alert level 3 (`5715`). Đó là đầu vào cải tiến rule ở Buổi 5.
 
@@ -202,4 +206,4 @@ Cuối buổi: đóng lại rule SSH tạm trên pfSense nếu đã mở. **Gi�
 
 - **Bạn nhận alert "LSASS access", làm gì đầu tiên?** Xác định tiến trình nguồn và đường dẫn, user, quyền truy cập được cấp. Công cụ quản trị hay bảo mật hợp lệ thì có đường dẫn và chữ ký rõ ràng; `rundll32 comsvcs.dll MiniDump` từ một script trong `C:\Users\Public` là dấu hiệu rõ của dump credential. Tiếp theo đi ngược cây tiến trình, xác định phạm vi, rồi báo ngay theo mức P1 vì credential có thể đã bị lấy.
 - **Vì sao phải xác định phạm vi trước khi dọn dẹp?** Nếu chỉ dọn một máy trong khi kẻ tấn công đã có credential và ở máy khác, họ quay lại ngay. Phải biết hết máy và tài khoản bị ảnh hưởng rồi xử lý cùng lúc.
-- **Sau khi LSASS bị dump, cần làm gì ngoài dọn máy?** Coi mọi credential từng đăng nhập trên máy đó là đã lộ: đổi mật khẩu, thu hồi phiên, kiểm tra đăng nhập bất thường của các tài khoản đó trên máy khác.
+- **Sau khi LSASS bị dump, cần làm gì ngoài dọn máy?** Trước hết xác minh dump có thành công không (file dump, PPL). Nếu có, coi mọi credential từng đăng nhập trên máy đó là đã lộ: đổi mật khẩu, thu hồi phiên, kiểm tra đăng nhập bất thường của các tài khoản đó trên máy khác.

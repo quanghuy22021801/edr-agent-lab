@@ -115,7 +115,7 @@ Test-NetConnection 1.1.1.1 -Port 443   # True: mốc so sánh trước khi cô l
 ## Bước 2: Cô lập Windows
 
 ```bash
-ar 002 '["isolate","x","10.99.0.1"]' "INC-01: LSASS dump + lateral SSH"
+ar 002 '["isolate","x","10.99.0.1"]' "INC-01: LSASS dump attempt + lateral SSH"
 ```
 Phải thấy `"affected_items": ["002"]`: manager đã gửi lệnh. Máy bị cô lập thật hay chưa thì xem phần kiểm chứng bên dưới.
 
@@ -149,8 +149,8 @@ Manager: `/var/ossec/bin/agent_control -i 002 | grep -i status` vẫn `Active`.
 $q='C:\ProgramData\EDRTest\Quarantine'; New-Item $q -ItemType Directory -Force | Out-Null
 icacls $q /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' | Out-Null
 Move-Item C:\Users\Public\invoice_update.ps1 "$q\$((Get-FileHash C:\Users\Public\invoice_update.ps1).Hash).quar"
-# 2. Xoá file dump
-Remove-Item C:\Users\Public\lsass.dmp -Force
+# 2. Xoá file dump nếu có
+Remove-Item C:\Users\Public\lsass.dmp -Force -ErrorAction SilentlyContinue
 # 3. Gỡ persistence
 reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v OneDriveUpdate /f
 schtasks /delete /tn MicrosoftEdgeUpdateCheck /f
@@ -163,7 +163,7 @@ Set-MpPreference -DisableRealtimeMonitoring $false; Start-MpScan -ScanType Quick
 | Khối | Vai trò | Thực tế |
 |---|---|---|
 | 1 | Chuyển mẫu vào thư mục khoá quyền, đổi đuôi để không chạy nhầm | EDR quarantine cũng vậy: giữ mẫu để phân tích, khôi phục được nếu nhận nhầm |
-| 2 | Xoá hẳn vì file chứa credential thật | Coi như credential đã lộ: đổi mật khẩu mọi tài khoản từng đăng nhập máy này |
+| 2 | Xoá hẳn vì file chứa credential thật. Không có file thì kiểm tra dump có thành công không (Buổi 4, Bước 5) | Dump thành công: đổi mật khẩu mọi tài khoản từng đăng nhập máy này. Bị PPL chặn: chỉ cần đổi các tài khoản kẻ tấn công đã dùng |
 | 3 | Gỡ **cả hai** đường quay lại, sót một là tái nhiễm | Tìm cùng tên và cùng hash trên toàn hệ thống, không chỉ máy này |
 | 4 | Bỏ quyền admin rồi xoá tài khoản cửa hậu | Thường **khoá** trước, giữ SID và log cho điều tra, rồi mới xoá |
 | 5 | Khôi phục lớp bảo vệ bị tắt ở Buổi 4 | Bật Tamper Protection để admin cục bộ cũng không tắt được |
