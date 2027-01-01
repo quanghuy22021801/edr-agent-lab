@@ -1,0 +1,60 @@
+== 1 version
+WAZUH_VERSION="v4.14.11"
+WAZUH_REVISION="rc2"
+WAZUH_TYPE="server"
+== 2 daemons
+wazuh-clusterd not running...
+wazuh-modulesd is running...
+wazuh-monitord is running...
+wazuh-logcollector is running...
+wazuh-remoted is running...
+wazuh-syscheckd is running...
+wazuh-analysisd is running...
+wazuh-maild not running...
+wazuh-execd is running...
+wazuh-db is running...
+wazuh-authd is running...
+wazuh-agentlessd not running...
+wazuh-integratord not running...
+wazuh-csyslogd not running...
+wazuh-apid is running...
+== 3 services
+active
+active
+active
+active
+== 4 agents
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: wazuh-server (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: ubuntu-endpoint, IP: 10.10.30.20, Disconnected
+   ID: 002, Name: win-assets-01, IP: 10.10.50.30, Disconnected
+   ID: 003, Name: jumpserver-pam, IP: 10.10.40.10, Disconnected
+
+List of agentless devices:
+
+== 5 ports
+LISTEN 0      511               0.0.0.0:443        0.0.0.0:*    users:(("node",pid=61602,fd=21))                        
+LISTEN 0      128               0.0.0.0:1515       0.0.0.0:*    users:(("wazuh-authd",pid=389690,fd=6))                 
+LISTEN 0      128               0.0.0.0:1514       0.0.0.0:*    users:(("wazuh-remoted",pid=389853,fd=4))               
+LISTEN 0      2048              0.0.0.0:55000      0.0.0.0:*    users:(("python3",pid=389647,fd=47))                    
+LISTEN 0      4096   [::ffff:127.0.0.1]:9200             *:*    users:(("java",pid=63023,fd=618))                       
+LISTEN 0      2048                 [::]:55000         [::]:*    users:(("python3",pid=389647,fd=49))                    
+== 6 firewall
+-P INPUT ACCEPT
+-A INPUT -p udp -m udp --dport 51820 -j ACCEPT
+-A INPUT -i wg0 -p icmp -j ACCEPT
+-A INPUT -i wg0 -p tcp -m multiport --dports 22,443,1514 -j ACCEPT
+-A INPUT -i wg0 -p udp -m udp --dport 5514 -j ACCEPT
+-A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -p icmp -j ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -p tcp -m state --state NEW -m tcp --dport 22 -j ACCEPT
+-A INPUT -j REJECT --reject-with icmp-host-prohibited
+== 7 resources
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        97G   24G   74G  24% /
+               total        used        free      shared  buff/cache   available
+Mem:            9920        5875         437           4        3607        3830
+Swap:           2047         177        1870
+== 8 errors

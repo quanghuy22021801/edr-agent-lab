@@ -1,0 +1,28 @@
+{"t":"2026-12-21T14:38:27.589+0700","agent":"ubuntu-endpoint","id":"5901","lvl":8,"mitre":null,"d":"New group added to the system."}
+{"t":"2026-12-21T14:38:27.589+0700","agent":"ubuntu-endpoint","id":"5902","lvl":8,"mitre":["T1136"],"d":"New user added to the system."}
+{"t":"2026-12-21T14:38:27.615+0700","agent":"ubuntu-endpoint","id":"100250","lvl":10,"mitre":["T1098","T1136.001"],"d":"Linux user added to the sudo group: devops"}
+{"t":"2026-12-21T14:38:27.615+0700","agent":"ubuntu-endpoint","id":"100250","lvl":10,"mitre":["T1098","T1136.001"],"d":"Linux user added to the sudo group: devops"}
+{"t":"2026-12-21T14:40:52.823+0700","agent":"win-assets-01","id":"92207","lvl":12,"mitre":["T1105"],"d":"Executable file dropped in Users\\Public folder"}
+{"t":"2026-12-21T14:44:43.034+0700","agent":"win-assets-01","id":"100210","lvl":12,"mitre":["T1059.001"],"d":"Encoded PowerShell command: \\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.e"}
+{"t":"2026-12-21T14:44:44.682+0700","agent":"win-assets-01","id":"92213","lvl":15,"mitre":["T1105"],"d":"Executable file dropped in folder commonly used by malware"}
+{"t":"2026-12-21T14:44:45.844+0700","agent":"win-assets-01","id":"92213","lvl":15,"mitre":["T1105"],"d":"Executable file dropped in folder commonly used by malware"}
+{"t":"2026-12-21T14:44:45.907+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\whoa"}
+{"t":"2026-12-21T14:44:45.939+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\net."}
+{"t":"2026-12-21T14:44:45.981+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\net."}
+{"t":"2026-12-21T14:44:46.031+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\ipco"}
+{"t":"2026-12-21T14:44:46.805+0700","agent":"win-assets-01","id":"92041","lvl":10,"mitre":["T1027","T1112"],"d":"Value added to registry key has Base64-like pattern"}
+{"t":"2026-12-21T14:44:46.834+0700","agent":"win-assets-01","id":"100220","lvl":10,"mitre":["T1547.001"],"d":"Autostart Run key set by C:\\\\WINDOWS\\\\system32\\\\reg.exe: HKU\\\\S-1-5-21-<redacted>"}
+{"t":"2026-12-21T14:44:46.874+0700","agent":"win-assets-01","id":"100230","lvl":10,"mitre":["T1053.005"],"d":"Scheduled task created for persistence: \\\"C:\\\\WINDOWS\\\\system32\\\\schtasks.exe\\\" /create /t"}
+{"t":"2026-12-21T14:44:47.065+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\net."}
+{"t":"2026-12-21T14:45:13.188+0700","agent":"win-assets-01","id":"60109","lvl":8,"mitre":["T1098"],"d":"User account enabled or created"}
+{"t":"2026-12-21T14:45:13.230+0700","agent":"win-assets-01","id":"60109","lvl":8,"mitre":["T1098"],"d":"User account enabled or created"}
+{"t":"2026-12-21T14:45:13.292+0700","agent":"win-assets-01","id":"60110","lvl":8,"mitre":["T1098"],"d":"User account changed"}
+{"t":"2026-12-21T14:45:13.464+0700","agent":"win-assets-01","id":"100211","lvl":10,"mitre":["T1033","T1087.001","T1016"],"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\System32\\\\net."}
+{"t":"2026-12-21T14:45:13.481+0700","agent":"win-assets-01","id":"60154","lvl":12,"mitre":["T1484"],"d":"Administrators Group Changed"}
+{"t":"2026-12-21T14:45:54.272+0700","agent":"win-assets-01","id":"100260","lvl":12,"mitre":["T1562.001"],"d":"Defender real-time protection disabled on WIN-ENDPOINT"}
+{"t":"2026-12-21T14:48:38.258+0700","agent":"win-assets-01","id":"100240","lvl":14,"mitre":["T1003.001"],"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"t":"2026-12-21T14:50:17.884+0700","agent":"win-assets-01","id":"92058","lvl":12,"mitre":["T1546.011"],"d":"Application Compatibility Database launched"}
+{"t":"2026-12-21T14:59:01.426+0700","agent":"ubuntu-endpoint","id":"5901","lvl":8,"mitre":null,"d":"New group added to the system."}
+{"t":"2026-12-21T14:59:01.426+0700","agent":"ubuntu-endpoint","id":"5902","lvl":8,"mitre":["T1136"],"d":"New user added to the system."}
+{"t":"2026-12-21T14:59:01.465+0700","agent":"ubuntu-endpoint","id":"100250","lvl":10,"mitre":["T1098","T1136.001"],"d":"Linux user added to the sudo group: svc_backup"}
+{"t":"2026-12-21T14:59:01.465+0700","agent":"ubuntu-endpoint","id":"100250","lvl":10,"mitre":["T1098","T1136.001"],"d":"Linux user added to the sudo group: svc_backup"}

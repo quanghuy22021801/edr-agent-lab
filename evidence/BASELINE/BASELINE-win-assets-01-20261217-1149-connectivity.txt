@@ -1,0 +1,67 @@
+== 1 service
+
+Name      : WazuhSvc
+Status    : Running
+StartType : Automatic
+
+== 2 manager
+
+ossec.conf:11:      <address>10.99.0.1</address>
+== 3 network
+
+RemoteAddress    : 10.99.0.1
+TcpTestSucceeded : True
+
+TCP connect to (10.99.0.1 : 1515) failed
+Ping to 10.99.0.1 failed with status: TimedOut
+
+TcpTestSucceeded : False
+
+== 4 route
+
+Tracing route to 10.99.0.1 over a maximum of 6 hops
+
+  1     *        *        *     Request timed out.
+  2     *        *        *     Request timed out.
+  3     *        *        *     Request timed out.
+  4     *        *        *     Request timed out.
+  5     *        *        *     Request timed out.
+  6     *        *        *     Request timed out.
+
+Trace complete.
+== 5 fw block
+Get-NetFirewallRule : No matching MSFT_NetFirewallRule objects found by CIM query for instances of the 
+root/standardcimv2/MSFT_NetFirewallRule class on the  CIM server: SELECT * FROM MSFT_NetFirewallRule  
+WHERE ((Enabled = 1)) AND ((Direction = 2)) AND ((Action = 4)). Verify query parameters and retry.
+At line:8 char:20
++ ... w block";   Get-NetFirewallRule -Direction Outbound -Action Block -En ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (MSFT_NetFirewallRule:String) [Get-NetFirewallRule], CimJobE 
+   xception
+    + FullyQualifiedErrorId : CmdletizationQuery_NotFound,Get-NetFirewallRule
+ 
+== 6 registered
+True
+== 7 agent log
+
+2026/12/17 11:30:09 sca: WARNING: Interval overtaken.
+== 8 clock
+
+DisplayHint : DateTime
+Date        : 12/17/2026 12:00:00 AM
+Day         : 17
+DayOfWeek   : Thursday
+DayOfYear   : 351
+Hour        : 11
+Kind        : Local
+Millisecond : 678
+Minute      : 49
+Month       : 12
+Second      : 0
+Ticks       : 639331049406783121
+TimeOfDay   : 11:49:00.6783121
+Year        : 2026
+DateTime    : Thursday, December 17, 2026 11:49:00 AM
+
+Last Successful Sync Time: unspecified
+Source: Local CMOS Clock

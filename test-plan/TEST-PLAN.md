@@ -8,7 +8,7 @@ Structure follows IEEE 829 / ISO/IEC/IEEE 29119-3.
 | Product under test | Wazuh agent 4.x (Windows MSI, Linux DEB/RPM) with Sysmon and Microsoft Defender telemetry |
 | Server | Wazuh manager 4.x (same minor version as the agent unless a test says otherwise) |
 | Author | Quang Huy |
-| Status | Draft, execution not started |
+| Status | In execution since 2026-12-21 |
 
 ## 1. Introduction
 
@@ -47,7 +47,7 @@ Threshold values are proposed acceptance criteria for this lab, not vendor speci
 
 ## 3. Scope
 
-**In scope:** functional detection and response, self-protection, performance, stability, offline behaviour, install lifecycle, compatibility, deployment and support operations (fault injection against the troubleshooting playbook, access roles, central configuration), defect management, user documentation.
+**In scope:** functional detection and response, self-protection, performance, stability, offline behaviour, install lifecycle, compatibility, deployment and support operations (fault injection against the troubleshooting playbook, access roles, central configuration), defect management.
 
 **Out of scope:** server scalability, dashboard UI testing, kernel-level fuzzing, real malware, cloud deployment.
 
@@ -97,14 +97,8 @@ Priority (P1–P3) is set separately by business impact. Each defect attaches ag
 
 ## 8. Deliverables
 
-Test plan · test cases with results · defect reports · automation scripts · release test report · certification evidence pack · agent user guide.
+Test plan · test cases with results · defect reports · automation scripts · incident, hunt and tampering reports.
 
-## 9. Release cycles and comparative run
+## 9. Release cycles
 
-- **Builds:** each agent version is treated as a release candidate. Versions N-2, N-1 and N are tested in order: full suite on N, P1 smoke on N-1 and N-2, upgrade paths between them. One release test report per version.
-- **Test management:** cases are imported from CSV into a test management tool (Qase, free plan) to run test cycles per build; exports and screenshots of the runs go to `evidence/`. Git CSVs remain the source of truth.
-- **Product B:** the P1 cases of TC-DET, TC-SP, TC-PERF and TC-OFF are re-run against a commercial EDR sensor (LimaCharlie, free tier) and recorded in `comparison/product-b-results.csv`, so the method is shown on a kernel-level product too.
-
-## 10. Schedule
-
-See [ROADMAP-VI.md](../docs/ROADMAP-VI.md) (four weeks).
+Each agent version is treated as a release candidate. The full suite runs on the newest version, P1 smoke tests on the two before it, and upgrade paths are tested between them. Results are recorded in the CSV files, which are the source of truth.

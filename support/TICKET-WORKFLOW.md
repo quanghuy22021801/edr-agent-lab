@@ -1,6 +1,6 @@
 # Support ticket workflow (ITSM)
 
-How support requests for the agent are handled, modelled on ITIL practices and run in the lab with
+How support requests for the agent are handled, modelled on ITIL practices and designed for
 Jira Service Management (Free plan) or GitHub Issues.
 
 ## Ticket types

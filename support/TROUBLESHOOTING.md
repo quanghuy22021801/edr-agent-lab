@@ -2,7 +2,7 @@
 
 Symptom → checks → fix, ordered from the most common cause. Start every ticket with the checker:
 `Test-AgentConnectivity.ps1` (Windows) or `check_agent_connectivity.sh` (Linux), and attach its output.
-Each scenario was reproduced on purpose in the lab (test case in brackets) so the fix is proven.
+The case ID in brackets points to the fault-injection test case for that scenario.
 
 ## 1. Agent never appears on the server
 

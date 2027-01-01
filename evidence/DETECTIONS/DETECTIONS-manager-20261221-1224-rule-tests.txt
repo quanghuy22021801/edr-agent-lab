@@ -1,0 +1,23 @@
+{"alert":"2026-12-21T12:24:30.068+0700","ev":"2026-12-21 05:24:27.204","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnLogo"}
+{"alert":"2026-12-21T12:24:30.231+0700","ev":"2026-12-21 05:24:28.984","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnStar"}
+{"alert":"2026-12-21T12:24:53.480+0700","ev":"2026-12-21 05:24:52.310","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:24:53.514+0700","ev":"2026-12-21 05:24:52.486","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:24:53.622+0700","ev":"2026-12-21 05:24:52.585","id":"100210","lvl":12,"d":"Encoded PowerShell command: \\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\po"}
+{"alert":"2026-12-21T12:25:36.989+0700","ev":"2026-12-21 05:25:34.553","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnLogo"}
+{"alert":"2026-12-21T12:25:38.314+0700","ev":"2026-12-21 05:25:35.840","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnStar"}
+{"alert":"2026-12-21T12:25:59.863+0700","ev":"2026-12-21 05:25:59.105","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:25:59.953+0700","ev":"2026-12-21 05:25:59.188","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:26:00.072+0700","ev":"2026-12-21 05:25:59.244","id":"100210","lvl":12,"d":"Encoded PowerShell command: \\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\po"}
+{"alert":"2026-12-21T12:26:43.134+0700","ev":"2026-12-21 05:26:41.081","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnLogo"}
+{"alert":"2026-12-21T12:26:44.410+0700","ev":"2026-12-21 05:26:42.025","id":"100230","lvl":10,"d":"Scheduled task created for persistence: schtasks  /create /tn \\\"T1053_005_OnStar"}
+{"alert":"2026-12-21T12:27:05.924+0700","ev":"2026-12-21 05:27:04.903","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:27:05.958+0700","ev":"2026-12-21 05:27:04.989","id":"100211","lvl":10,"d":"Discovery command run from a script in a user-writable folder: C:\\\\Windows\\\\Syst"}
+{"alert":"2026-12-21T12:27:06.112+0700","ev":"2026-12-21 05:27:05.037","id":"100210","lvl":12,"d":"Encoded PowerShell command: \\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\po"}
+{"alert":"2026-12-21T12:34:41.443+0700","ev":"-","id":"100260","lvl":12,"d":"Defender real-time protection disabled on WIN-ENDPOINT"}
+{"alert":"2026-12-21T12:35:18.599+0700","ev":"2026-12-21 05:35:17.804","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:35:20.020+0700","ev":"2026-12-21 05:35:19.234","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:35:41.210+0700","ev":"2026-12-21 05:35:40.480","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:35:41.927+0700","ev":"2026-12-21 05:35:40.798","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:36:02.600+0700","ev":"2026-12-21 05:36:01.939","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:36:03.368+0700","ev":"2026-12-21 05:36:02.254","id":"100240","lvl":14,"d":"Credential dumping: LSASS memory dump via comsvcs.dll"}
+{"alert":"2026-12-21T12:38:54.112+0700","ev":"Dec 21 05:38:52","id":"100250","lvl":10,"d":"Linux user added to the sudo group: edrsudo"}

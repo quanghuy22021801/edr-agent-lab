@@ -1,0 +1,26 @@
+== 1 service
+active
+enabled
+== 2 manager
+      <address>10.99.0.1</address>
+== 3 network
+1514 open
+1515 CLOSED
+== 4 route
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  no reply
+ 2:  no reply
+ 3:  no reply
+ 4:  no reply
+ 5:  no reply
+ 6:  no reply
+     Too many hops: pmtu 1500
+     Resume: pmtu 1500 
+== 5 fw block
+no local block
+== 6 registered
+yes
+== 7 agent log
+== 8 clock
+               Local time: Thu 2026-12-17 12:03:01 +07
+System clock synchronized: no

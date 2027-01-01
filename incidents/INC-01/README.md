@@ -1,7 +1,7 @@
 # INC-01: Encoded PowerShell, persistence and lateral SSH
 
 > Simulated incident in my own lab. The attack, investigation and response were all run by hand on lab machines.
-> **Status:** eradicated and released on 2026-12-25. Two checks are still open, see [section 8](#8-open-items).
+> **Status:** eradicated and released on 2026-12-25, confirmed by a fleet hunt on 2026-12-30.
 > All times are UTC+7.
 
 ## 1. Executive summary
@@ -42,11 +42,11 @@ Detection was fast: the first rule fired about 1.2 seconds after execution. Both
 | 18:39–19:09 | Both | Eradicated and verified clean | – | – |
 | 19:20:19 | Windows | Isolation released | – | – |
 
-Rules in **bold** are custom rules from [edr_rules.xml](../../detections/wazuh/edr_rules.xml).
+Rules in **bold** are [custom rules](../../detections/README.md). Evidence: [alert timeline](../../evidence/INC-01/INC-01-manager-20261221-1438-alert-timeline.txt).
 
 ## 4. Analysis
 
-**Two separate activities.** Walking the process tree down from the encoded command gives eight child processes: the script did the discovery, persistence and account creation. Walking up from the LSASS dump does not reach the script. It ends at an interactive PowerShell console, so that step was hands-on-keyboard.
+**Two separate activities.** Walking the [process tree](../../evidence/INC-01/INC-01-manager-20261221-1444-process-tree.txt) down from the encoded command gives eight child processes: the script did the discovery, persistence and account creation. Walking up from the LSASS dump does not reach the script. It ends at an interactive PowerShell console, so that step was hands-on-keyboard.
 
 **Was LSASS dumped? No evidence that it was.** Rule 100240 matches the command line, so it proves an attempt, not a result.
 
@@ -68,11 +68,12 @@ Rules in **bold** are custom rules from [edr_rules.xml](../../detections/wazuh/e
 | Eradicate, Linux | Sessions killed first, `svc_backup` removed, `devops` removed from sudo | [clean check](../../evidence/INC-01/INC-01-ubuntu-endpoint-20261225-1908-clean-check.txt) |
 | Cross-check | The manager's own archive shows the delete commands from both hosts, so the result does not rest on the compromised hosts alone | [manager archive](../../evidence/INC-01/INC-01-manager-20261225-2225-eradication.txt) |
 | Close the path | pfSense rule for SSH from USER to the server disabled | 10.10.30.20:22 now blocked from Windows |
+| Verify | On 30 Dec a hunt over both hosts found no leftovers, only the quarantined copy used as a control | [HUNT-01](../../hunting/HUNT-01-inc01-iocs.md) |
 | Recover | Firewall policy restored from the pre-isolation export | 1.1.1.1:443 reachable again ([screenshot](../../evidence/INC-01/INC-01-win-assets-01-20261225-1920-release-test.png)). It predates the pfSense change, so port 22 still shows open |
 
 IOC: `invoice_update.ps1`, SHA-256 `96D7F4BA7A9C9C45DC6E041299A07867A0F3FB0807BB003FFB91858DE791F9F0`.
 
-## 6. What went wrong
+## 6. Lessons learned
 
 1. **Isolation failed twice** (25 Dec, 08:35 and 09:06) with API error 3021, a timeout ([command log](../../evidence/INC-01/INC-01-manager-20261225-2158-response-actions.txt)). The manager log shows no answer from the agent, during a period with 264 `Agent key already in use` messages for agent 002. The most likely cause is a stale agent connection; this was not proven. The third attempt worked once the agent was stable.
 2. **The response script left no log on the endpoint.** Isolation worked, but `Add-Content` could not write to `active-responses.log` because another process had the file open (PowerShell event 4100). The script now opens the file with sharing and has a fallback log. Retested on the endpoint: a harmless command sent at 21:58:15 was logged at 21:58:18 and [reached the manager](../../evidence/INC-01/INC-01-manager-20261225-2224-response-log-received.txt). The isolation at 15:45 has no such log entry; its proof is the connectivity test.
@@ -82,14 +83,12 @@ IOC: `invoice_update.ps1`, SHA-256 `96D7F4BA7A9C9C45DC6E041299A07867A0F3FB0807BB
 
 ## 7. Detection gaps and follow-up
 
-| Gap | Proposed action |
+| Gap | Action |
 |---|---|
 | SSH from the USER zone to a server raises only a level 3 event | Rule for successful SSH where the source is in the USER subnet |
 | Host discovery by ping has no alert | Low-level rule, useful for correlation only |
 | Agent connection problems were noticed only when isolation failed | Alert on repeated `Agent key already in use`; test the response channel regularly with a harmless command |
 | Defender could be turned off by a local administrator | Enable Tamper Protection |
-
-## 8. Open items
-
-- [ ] Test access to another lab host while isolated (DET-15); only an Internet address was tested
-- [ ] Compare the firewall rules before isolation and after release (DET-16)
+| Nine days later the PowerShell log on the workstation no longer reached back to the incident ([LR-01](../../hunting/LR-01-live-response-drill.md)) | Raise the log size; collect evidence early |
+| Isolation allowed only ports 1514 and 1515 to the manager, which would cut off Velociraptor | Port 8000 added to the [response script](../../automation/active-response/README.md) |
+| An attacker with the same rights could have switched the agent off first | Tested and hardened in [TAMPER-01](../../resilience/TAMPER-01-agent-tampering.md) |

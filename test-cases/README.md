@@ -32,9 +32,15 @@
 
 The linter ([testcase_lint.py](../automation/python/edrtest/testcase_lint.py)) enforces these rules: a `Fail` without a linked bug, or a result without evidence, breaks CI.
 
-## Test management tool
+## Results so far
 
-For each build the CSVs are imported into **Qase** (free plan) to run a test cycle with per-step results, the way QA teams use TestRail, Xray or Zephyr. Git stays the source of truth: results are copied back into the CSV `status` and `evidence` columns, and the Qase run report is saved to `evidence/`.
+| Area | Passed cases | Report |
+|---|---|---|
+| Detection | DET-03, DET-04, DET-07, DET-08 | [Detection coverage](../detections/README.md) |
+| Response | DET-17 | [INC-01](../incidents/INC-01/README.md) |
+| Self-protection | SP-01, SP-02, SP-03, SP-05 | [TAMPER-01](../resilience/TAMPER-01-agent-tampering.md) |
+
+The status and evidence of every case are in the CSV files.
 
 ## Execution workflow
 

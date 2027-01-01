@@ -1,0 +1,134 @@
+{"t":"2026-12-20T15:51:07.581+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:51:07.747+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:07.749+0700","a":"win-assets-01","src":"win:4688","what":"whoami"}
+{"t":"2026-12-20T15:51:07.790+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:07.791+0700","a":"win-assets-01","src":"win:1","what":"whoami"}
+{"t":"2026-12-20T15:51:07.872+0700","a":"win-assets-01","src":"win:5","what":"C:\\\\Windows\\\\System32\\\\whoami.exe"}
+{"t":"2026-12-20T15:51:45.910+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:51:45.956+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:45.987+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:45.987+0700","a":"win-assets-01","src":"win:1","what":"whoami"}
+{"t":"2026-12-20T15:51:46.027+0700","a":"win-assets-01","src":"win:5","what":"C:\\\\Windows\\\\System32\\\\whoami.exe"}
+{"t":"2026-12-20T15:51:46.045+0700","a":"win-assets-01","src":"win:4688","what":"whoami"}
+{"t":"2026-12-20T15:51:53.866+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:51:53.870+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:53.871+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\cmd.exe\\\" /c whoami"}
+{"t":"2026-12-20T15:51:53.892+0700","a":"win-assets-01","src":"win:1","what":"whoami"}
+{"t":"2026-12-20T15:51:53.911+0700","a":"win-assets-01","src":"win:5","what":"C:\\\\Windows\\\\System32\\\\whoami.exe"}
+{"t":"2026-12-20T15:51:53.936+0700","a":"win-assets-01","src":"win:4688","what":"whoami"}
+{"t":"2026-12-20T15:52:10.802+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:52:10.866+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -enc dwBoAG8AYQBtAGkA"}
+{"t":"2026-12-20T15:52:10.867+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\\\" -enc dwBoAG8AYQBtAGkA"}
+{"t":"2026-12-20T15:52:11.873+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:52:11.900+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\whoami.exe\\\""}
+{"t":"2026-12-20T15:52:11.962+0700","a":"win-assets-01","src":"win:5","what":"C:\\\\Windows\\\\System32\\\\whoami.exe"}
+{"t":"2026-12-20T15:52:11.962+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\whoami.exe\\\""}
+{"t":"2026-12-20T15:54:06.917+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:54:29.630+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:54:39.531+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:54:39.535+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" add HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /d calc.exe /f"}
+{"t":"2026-12-20T15:54:39.577+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" delete HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /f"}
+{"t":"2026-12-20T15:54:39.604+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" add HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /d calc.exe /f"}
+{"t":"2026-12-20T15:54:39.645+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" delete HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /f"}
+{"t":"2026-12-20T15:54:58.180+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user edrtest <redacted> /add"}
+{"t":"2026-12-20T15:54:58.220+0700","a":"win-assets-01","src":"win:1","what":"C:\\\\WINDOWS\\\\system32\\\\net1 user edrtest <redacted> /add"}
+{"t":"2026-12-20T15:54:58.590+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:54:58.597+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user edrtest <redacted> /add"}
+{"t":"2026-12-20T15:54:58.597+0700","a":"win-assets-01","src":"win:4688","what":"C:\\\\WINDOWS\\\\system32\\\\net1 user edrtest <redacted> /add"}
+{"t":"2026-12-20T15:54:58.603+0700","a":"win-assets-01","src":"win:4720","what":"-"}
+{"t":"2026-12-20T15:54:58.633+0700","a":"win-assets-01","src":"win:4722","what":"-"}
+{"t":"2026-12-20T15:54:58.638+0700","a":"win-assets-01","src":"win:4738","what":"-"}
+{"t":"2026-12-20T15:54:58.674+0700","a":"win-assets-01","src":"win:4724","what":"-"}
+{"t":"2026-12-20T15:55:06.243+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:55:06.282+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user edrtest /delete"}
+{"t":"2026-12-20T15:55:06.321+0700","a":"win-assets-01","src":"win:4688","what":"C:\\\\WINDOWS\\\\system32\\\\net1 user edrtest /delete"}
+{"t":"2026-12-20T15:55:06.322+0700","a":"win-assets-01","src":"win:4798","what":"-"}
+{"t":"2026-12-20T15:55:06.355+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\net.exe\\\" user edrtest /delete"}
+{"t":"2026-12-20T15:55:06.394+0700","a":"win-assets-01","src":"win:1","what":"C:\\\\WINDOWS\\\\system32\\\\net1 user edrtest /delete"}
+{"t":"2026-12-20T15:55:06.573+0700","a":"win-assets-01","src":"win:4726","what":"-"}
+{"t":"2026-12-20T15:55:36.838+0700","a":"ubuntu-endpoint","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T15:55:36.838+0700","a":"ubuntu-endpoint","src":"rule:5901","what":"-"}
+{"t":"2026-12-20T15:55:36.880+0700","a":"ubuntu-endpoint","src":"rule:5902","what":"-"}
+{"t":"2026-12-20T15:55:36.880+0700","a":"ubuntu-endpoint","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T15:55:36.923+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:36.923+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:36.923+0700","a":"ubuntu-endpoint","src":"rule:5903","what":"-"}
+{"t":"2026-12-20T15:55:36.923+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"sudo"}
+{"t":"2026-12-20T15:55:36.965+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"useradd"}
+{"t":"2026-12-20T15:55:37.014+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.014+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.014+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.058+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:37.058+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.070+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.070+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"useradd"}
+{"t":"2026-12-20T15:55:37.177+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"sudo"}
+{"t":"2026-12-20T15:55:37.225+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"userdel"}
+{"t":"2026-12-20T15:55:37.252+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:37.252+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:37.270+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:37.270+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:37.269+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:37.312+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:37.312+0700","a":"ubuntu-endpoint","src":"rule:","what":"-"}
+{"t":"2026-12-20T15:55:37.343+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:37.343+0700","a":"ubuntu-endpoint","src":"audit:identity","what":"userdel"}
+{"t":"2026-12-20T15:55:43.719+0700","a":"ubuntu-endpoint","src":"fim:added","what":"/etc/cron.d/edrtest"}
+{"t":"2026-12-20T15:55:43.759+0700","a":"ubuntu-endpoint","src":"fim:deleted","what":"/etc/cron.d/edrtest"}
+{"t":"2026-12-20T15:55:44.555+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"sudo"}
+{"t":"2026-12-20T15:55:44.574+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"tee"}
+{"t":"2026-12-20T15:55:44.596+0700","a":"ubuntu-endpoint","src":"audit:persistence","what":"tee"}
+{"t":"2026-12-20T15:55:44.609+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"sudo"}
+{"t":"2026-12-20T15:55:44.670+0700","a":"ubuntu-endpoint","src":"audit:exec_user","what":"rm"}
+{"t":"2026-12-20T15:55:44.678+0700","a":"ubuntu-endpoint","src":"audit:persistence","what":"rm"}
+{"t":"2026-12-20T15:55:44.797+0700","a":"ubuntu-endpoint","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T15:55:44.798+0700","a":"ubuntu-endpoint","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T15:56:17.304+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T15:56:18.698+0700","a":"win-assets-01","src":"win:1116","what":"-"}
+{"t":"2026-12-20T15:56:32.471+0700","a":"win-assets-01","src":"win:1117","what":"-"}
+{"t":"2026-12-20T15:56:58.305+0700","a":"wazuh-server","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T16:00:14.314+0700","a":"wazuh-server","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T16:17:04.901+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T16:17:04.960+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\sudo.exe\\\" grep -E edrtest|EDRTest|whoami|dwBoAG8A|EICAR|test\\\\.txt|cron\\\\.d /var/ossec/logs/archives/archives.json"}
+{"t":"2026-12-20T16:24:14.392+0700","a":"wazuh-server","src":"rule:5402","what":"-"}
+{"t":"2026-12-20T16:24:36.214+0700","a":"win-assets-01","src":"win:4104","what":"-"}
+{"t":"2026-12-20T16:25:13.544+0700","a":"win-assets-01","src":"fim:added","what":"c:\\users\\public\\test.txt"}
+{"t":"2026-12-20T16:25:13.656+0700","a":"win-assets-01","src":"fim:deleted","what":"c:\\users\\public\\test.txt"}
+{"t":"2026-12-20T16:25:14.593+0700","a":"win-assets-01","src":"win:11","what":"C:\\\\Users\\\\Public\\\\test.txt"}
+{"t":"2026-12-20T16:25:14.594+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" add HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /d calc.exe /f"}
+{"t":"2026-12-20T16:25:14.633+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" add HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /d calc.exe /f"}
+{"t":"2026-12-20T16:25:14.668+0700","a":"win-assets-01","src":"win:4688","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" delete HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /f"}
+{"t":"2026-12-20T16:25:14.707+0700","a":"win-assets-01","src":"win:13","what":"HKLM\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EDRTest"}
+{"t":"2026-12-20T16:25:14.763+0700","a":"win-assets-01","src":"win:1","what":"\\\"C:\\\\WINDOWS\\\\system32\\\\reg.exe\\\" delete HKLM\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run /v EDRTest /f"}
+{"t":"2026-12-20T16:25:14.802+0700","a":"win-assets-01","src":"win:12","what":"HKLM\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EDRTest"}
+{"t":"2026-12-20T16:25:16.542+0700","a":"win-assets-01","src":"win:22","what":"edrlab-test.local"}
+== count by source
+17 win-assets-01	win:4688
+16 win-assets-01	win:1
+13 win-assets-01	win:4104
+12 ubuntu-endpoint	audit:identity
+8 ubuntu-endpoint	audit:exec_user
+6 ubuntu-endpoint	rule:
+4 win-assets-01	win:5
+4 ubuntu-endpoint	rule:5402
+3 wazuh-server	rule:5402
+2 ubuntu-endpoint	audit:persistence
+1 win-assets-01	win:4798
+1 win-assets-01	win:4738
+1 win-assets-01	win:4726
+1 win-assets-01	win:4724
+1 win-assets-01	win:4722
+1 win-assets-01	win:4720
+1 win-assets-01	win:22
+1 win-assets-01	win:13
+1 win-assets-01	win:12
+1 win-assets-01	win:1117
+1 win-assets-01	win:1116
+1 win-assets-01	win:11
+1 win-assets-01	fim:deleted
+1 win-assets-01	fim:added
+1 ubuntu-endpoint	rule:5903
+1 ubuntu-endpoint	rule:5902
+1 ubuntu-endpoint	rule:5901
+1 ubuntu-endpoint	fim:deleted
+1 ubuntu-endpoint	fim:added

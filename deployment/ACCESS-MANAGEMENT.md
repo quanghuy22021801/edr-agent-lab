@@ -2,7 +2,7 @@
 
 Who can see alerts, who can change policy, who can trigger response actions. Least privilege applies to the security tool itself: a compromised admin account on an EDR console can disable protection everywhere.
 
-## Role model used in the lab
+## Role model
 
 | Role | Can | Cannot | Typical holder |
 |---|---|---|---|

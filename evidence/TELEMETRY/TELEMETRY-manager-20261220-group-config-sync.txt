@@ -1,0 +1,12 @@
+
+verify-agent-conf: Verifying [etc/shared/default/agent.conf]
+verify-agent-conf: OK
+
+verify-agent-conf: Verifying [etc/shared/servers/agent.conf]
+verify-agent-conf: OK
+
+verify-agent-conf: Verifying [etc/shared/workstations/agent.conf]
+verify-agent-conf: OK
+
+Agent '002' is synchronized. 
+Agent '001' is synchronized. 

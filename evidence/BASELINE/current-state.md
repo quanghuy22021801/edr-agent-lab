@@ -1,101 +1,42 @@
-# Pre-deployment assessment: current state of the lab
+# Pre-deployment assessment
 
-> Session 1 of the EDR rollout. Read-only assessment before any configuration change, the same first step as on a customer site.
-> Date: `YYYY-MM-DD HH:MM (UTC+7)` · Assessed by: `<name>`
+> Read-only check before any change, as on a customer site. 2026-12-17, times are UTC+7.
 
-## Summary
+**Conclusion: go.** Both agents are registered and can reach the manager on the event port. Two findings to keep in mind: enrolment of new agents is blocked, and the endpoints do not synchronise their clocks.
 
-| Item | Result |
+## Manager
+
+| Check | Result |
 |---|---|
-| Agents reporting to manager | `x / 2` Active |
-| Connectivity checker | Windows: `__` FAIL, `__` WARN · Ubuntu: `__` FAIL, `__` WARN |
-| Issues found / fixed during assessment | `__ / __` (details in section 6) |
-| Ready for EDR hardening (session 2) | **Go / No-go** — reason: |
+| Version | Wazuh 4.14.11 |
+| Services | manager, indexer, dashboard and Filebeat active |
+| Listening ports | 1514 events, 1515 enrolment, 55000 API, 443 dashboard; 9200 on localhost only |
+| Firewall on the tunnel | TCP 22, 443, 1514 and UDP 5514 accepted, the rest rejected |
+| Resources | 74 GB disk free; 9.9 GB memory, 3.8 GB available |
 
-## 1. Server
+## Endpoints
 
-| Item | Value |
-|---|---|
-| Wazuh manager version (`<VER>`) | |
-| Previous version for upgrade tests (`<VER_OLD>`) | |
-| Server OS | |
-| wazuh-manager / indexer / dashboard / filebeat | active / active / active / active |
-| Listening ports | 1514 ☐ · 1515 ☐ · 55000 ☐ · 443 ☐ · 9200 ☐ |
-| Free disk on `/` · RAM total / free | |
-| pfSense rule for endpoints → manager TCP 1514/1515 | present / missing / too broad |
-
-## 2. Hosts
-
-| Host | Role | OS (build) | IP | Agent ID | Agent version | Status on manager | Group(s) |
-|---|---|---|---|---|---|---|---|
-| WAZUH-SIEM | Manager | | `<IP_MGR>` | 000 | – | – | – |
-| WINDOWS-ENDPOINT | Windows endpoint | | `<IP_WIN>` | `<WIN_ID>` | | Active / Disconnected | default, workstations |
-| UBUNTU-ENDPOINT | Linux endpoint | | `<IP_UBU>` | `<UBU_ID>` | | Active / Disconnected | default, servers |
-| SOCV2-pfSense-FW | Firewall / routing | | | – | – | – | – |
-
-## 3. Connectivity check: WINDOWS-ENDPOINT (`Test-AgentConnectivity.ps1`)
-
-| Check | Result | Detail / fix |
+| Check | win-assets-01 (agent 002) | ubuntu-endpoint (agent 001) |
 |---|---|---|
-| Service installed | | |
-| Service running | | |
-| Service start type | | |
-| Manager address | | |
-| DNS resolution | | |
-| TCP 1514 reachable | | |
-| TCP 1515 reachable | | |
-| Local firewall | | |
-| Clock offset | | |
-| Agent registered | | |
-| Agent log | | |
+| Zone and address | USER, 10.10.50.30 | APP_SERVER, 10.10.30.20 |
+| Service | running, automatic start | active, enabled at boot |
+| Manager address | 10.99.0.1 | 10.99.0.1 |
+| TCP 1514, events | open | open |
+| TCP 1515, enrolment | closed | closed |
+| Local firewall blocking | none | none |
+| Registered with the manager | yes | yes |
+| Clock | local clock, no successful sync recorded | not synchronised |
 
-Exit code (number of FAIL): `__`
+Both agents were offline when the manager list was taken. They were online and in sync with their groups on 20 December ([check](../TELEMETRY/TELEMETRY-manager-20261220-group-config-sync.txt)).
 
-## 4. Connectivity check: UBUNTU-ENDPOINT (`check_agent_connectivity.sh`)
+## Findings
 
-| Check | Result | Detail / fix |
-|---|---|---|
-| service | | |
-| start at boot | | |
-| manager address | | |
-| dns | | |
-| tcp 1514 | | |
-| tcp 1515 | | |
-| local firewall | | |
-| clock | | |
-| registration | | |
-| agent log | | |
+| # | Finding | Impact | Recommendation |
+|---|---|---|---|
+| 1 | TCP 1515 is listening on the manager but not accepted by its firewall on the tunnel | Existing agents work. A new agent could not enrol | Open 1515 on the tunnel only while enrolling ([network requirements](../../deployment/NETWORK-REQUIREMENTS.md)) |
+| 2 | Neither endpoint synchronises its clock | Timelines across hosts can drift | Use one time source; compare clocks before measuring detection time |
+| 3 | `tracert` and `tracepath` show nothing beyond the firewall | Looks like a network fault, but ICMP is simply filtered | Judge the path by the TCP test, not by ping |
 
-Exit code (number of FAIL): `__`
+## Evidence
 
-## 5. Agent groups after assignment
-
-```
-# agent_groups -l -g workstations
-# agent_groups -l -g servers
-```
-
-## 6. Findings
-
-Write exactly what was observed. If nothing was wrong, write "No issues found" and keep the table empty.
-
-| # | Finding | Root cause | Action taken | Verified by |
-|---|---|---|---|---|
-| 1 | | | | |
-
-## 7. Risks and recommendations before session 2
-
-| Risk | Impact | Recommendation |
-|---|---|---|
-| e.g. manager has < 8 GB RAM | indexer may stop under load during PERF tests | raise VM RAM before session 7 |
-| | | |
-
-Rollback point: VMware snapshot `S1-assessed` on WAZUH-SIEM, WINDOWS-ENDPOINT, UBUNTU-ENDPOINT.
-
-## 8. Evidence
-
-| File | What it shows |
-|---|---|
-| [manager-baseline.txt](manager-baseline.txt) | versions, agents, listening ports, services, recent errors |
-| [windows-connectivity.txt](windows-connectivity.txt) | Windows agent checker output |
-| [ubuntu-connectivity.txt](ubuntu-connectivity.txt) | Linux agent checker output |
+[Manager](BASELINE-manager-20261217-baseline.txt) · [Windows endpoint](BASELINE-win-assets-01-20261217-1149-connectivity.txt) · [Linux endpoint](BASELINE-ubuntu-endpoint-20261217-1203-connectivity.txt)

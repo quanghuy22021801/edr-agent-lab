@@ -1,6 +1,6 @@
 # Deployment guide: rolling out the agent
 
-A runbook for installing and configuring the agent on Windows and Linux endpoints, written the way it would be handed to a customer's IT team. Each step was executed in the lab; the test case in brackets holds the evidence.
+A runbook for installing and configuring the agent on Windows and Linux endpoints, written the way it would be handed to a customer's IT team. The case ID in brackets points to the matching test case.
 
 ## 0. Before you start
 
@@ -112,4 +112,4 @@ Then remove the agent entry on the server so the name can be reused.
 
 ## 8. Handover
 
-Deliver to the customer: deployment log, list of endpoints not deployed and why, open tickets, the [troubleshooting playbook](../support/TROUBLESHOOTING.md) and the [user guide](../user-guide/AGENT-USER-GUIDE.md).
+Deliver to the customer: deployment log, list of endpoints not deployed and why, open tickets and the [troubleshooting playbook](../support/TROUBLESHOOTING.md).
