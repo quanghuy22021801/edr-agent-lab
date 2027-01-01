@@ -55,7 +55,7 @@ A script on the workstation ran encoded PowerShell, set two persistence points a
 
 - The first custom rule fired about 1.2 seconds after execution.
 - The process tree showed two separate activities: the script, and a person typing in a console.
-- The LSASS alert proved an attempt, not a success. I checked LSASS protection, disk and file events before concluding that no dump was made.
+- The LSASS alert proved an attempt, not a success. LSASS protection, disk and file events showed no sign that a dump was made.
 
 [Read the full report](incidents/INC-01/README.md)
 
