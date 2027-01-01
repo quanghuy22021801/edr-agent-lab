@@ -1,0 +1,35 @@
+{
+  "Pid": 6848,
+  "Ppid": 4512,
+  "Name": "updater.exe",
+  "Path": "C:\\Users\\Public\\updater.exe",
+  "CommandLine": "\"C:\\Users\\Public\\updater.exe\" -NoProfile -Command \"$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,4444);$l.Start();Start-Sleep 3600\" ",
+  "Hash": {
+    "MD5": "ba0cef241823ef6e909ac4fa9c7c9c65",
+    "SHA1": "b455d2cee1bdfe32f08679cffd9bf84327d7f521",
+    "SHA256": "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961"
+  },
+  "Username": "WIN-ENDPOINT\\<redacted>",
+  "Authenticode": {
+    "Filename": "C:\\Users\\Public\\updater.exe",
+    "ProgramName": "Microsoft",
+    "PublisherLink": null,
+    "MoreInfoLink": "http://www.microsoft.com",
+    "SerialNumber": "3300000017d4dfd9e3950be7ef000000000017",
+    "IssuerName": "C=US, O=Microsoft Corporation, CN=Microsoft Windows Production PCA 2026 RSA2048-SHA256",
+    "SubjectName": "C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Windows",
+    "Timestamp": null,
+    "Trusted": "trusted",
+    "_ExtraInfo": {
+      "Catalog": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.10251.cat"
+    }
+  },
+  "Family": "IPv4",
+  "Type": "TCP",
+  "Status": "LISTEN",
+  "Laddr": "127.0.0.1",
+  "Lport": 4444,
+  "Raddr": "0.0.0.0",
+  "Rport": 0,
+  "Timestamp": "2026-12-30T07:57:42Z"
+}

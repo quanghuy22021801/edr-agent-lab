@@ -1,0 +1,17 @@
+Package : WIN-ENDPOINT-C.ca2bea9b2fe0d8b5-F.DCQHN4QQ7P04G.zip (19,028,136 bytes; kept off the repo)
+SHA-256 : e5e084c30909a38e74e95d5acdf9e86434a392559d44f21594cabfd6441fc77a (same value on the analyst PC after download)
+Content : 473 files (3 event logs, 470 Prefetch files), 113,631,628 bytes, 0 zip errors
+Hashes  : 473 of 473 files match the SHA-256 recorded on the endpoint at collection time
+
+Log coverage (UTC)
+Security    22,961 records  2026-12-17T04:46:59 to 2026-12-30T14:54:06  no 1102 (log cleared)
+Sysmon      58,274 records  2026-11-06T12:17:00 to 2026-12-30T14:54:37
+PowerShell   1,150 records  2026-12-23T07:34:03 to 2026-12-30T11:14:24  INC-01 (2026-12-21) no longer present
+
+Drill timeline from the package (UTC)
+07:57:35 Sysmon 11     updater.exe created in C:\Users\Public by powershell.exe
+07:57:36 Sysmon 1 / Security 4688  updater.exe started
+07:57:39 Sysmon 11     updater.exe wrote __PSScriptPolicyTest_*.ps1 in Temp (PowerShell start-up file)
+08:57:45 Sysmon 5      updater.exe ended by itself after one hour
+10:43:27 PowerShell 4104  remote removal command from the Velociraptor shell
+UPDATER.EXE-D0546012.pf   still shows the program ran after the file was deleted

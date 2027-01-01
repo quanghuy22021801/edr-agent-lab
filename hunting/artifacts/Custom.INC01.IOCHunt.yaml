@@ -1,0 +1,117 @@
+name: Custom.INC01.IOCHunt
+description: |
+  Looks for the INC-01 indicators on Windows and Linux in one hunt.
+
+  Every row is a finding. A host without rows is clean for these indicators,
+  so read the result together with the number of clients that completed.
+
+  The `Expected` column marks the quarantined copy left by the response in
+  session 5. It is the positive control: if it is missing on the Windows
+  host, the hunt did not work.
+
+type: CLIENT
+
+parameters:
+  - name: FileHash
+    description: SHA-256 of invoice_update.ps1
+    default: 96d7f4ba7a9c9c45dc6e041299a07867a0f3fb0807bb003ffb91858de791f9f0
+  - name: FileSize
+    description: Only files of this size are hashed, which keeps the hunt cheap. 0 hashes every file up to 1 MB.
+    type: int
+    default: "405"
+  - name: FileNameRegex
+    type: regex
+    default: ^(invoice_update\.ps1|lsass\.dmp)$
+  - name: RunKeyRegex
+    type: regex
+    default: ^OneDriveUpdate$
+  - name: TaskRegex
+    type: regex
+    default: ^MicrosoftEdgeUpdateCheck$
+  - name: AccountRegex
+    type: regex
+    default: ^svc_backup$
+  - name: SudoRegex
+    description: Accounts that must not be in the sudo group
+    type: regex
+    default: ^(svc_backup|devops)$
+  - name: WindowsGlobs
+    type: csv
+    default: |
+      Glob
+      C:/Users/**
+      C:/ProgramData/**
+      C:/Windows/Temp/**
+  - name: LinuxGlobs
+    type: csv
+    default: |
+      Glob
+      /home/**
+      /root/**
+      /tmp/**
+      /var/tmp/**
+
+export: |
+  LET FindFiles(Globs) = SELECT OSPath, Size, Mtime,
+      Name =~ FileNameRegex AS NameMatch,
+      if(condition=(FileSize = 0 AND Size < 1048576) OR Size = FileSize,
+         then=lowcase(string=hash(path=OSPath, hashselect="SHA256").SHA256)) = lowcase(string=FileHash) AS HashMatch
+    FROM glob(globs=Globs)
+    WHERE NOT IsDir AND (NameMatch OR HashMatch)
+
+  LET FileRows(Globs) = SELECT
+      if(condition=HashMatch, then="File hash", else="File name") AS IOC,
+      OSPath AS Location,
+      format(format="size=%v modified=%v", args=[Size, Mtime]) AS Detail,
+      OSPath.Basename =~ "\\.quar$" AS Expected
+    FROM FindFiles(Globs=Globs)
+
+sources:
+  - name: Windows
+    precondition: SELECT OS FROM info() WHERE OS = 'windows'
+    query: |
+      SELECT * FROM chain(
+        files={ SELECT * FROM FileRows(Globs=WindowsGlobs.Glob) },
+        runkey={
+          SELECT "Run key" AS IOC, OSPath AS Location, Details AS Detail, FALSE AS Expected
+          FROM Artifact.Windows.Sys.StartupItems()
+          WHERE Name =~ RunKeyRegex
+        },
+        task={
+          SELECT "Scheduled task" AS IOC, OSPath AS Location,
+                 format(format="modified=%v", args=[Mtime]) AS Detail, FALSE AS Expected
+          FROM glob(globs="C:/Windows/System32/Tasks/**")
+          WHERE NOT IsDir AND Name =~ TaskRegex
+        },
+        account={
+          SELECT "Local account" AS IOC, Name AS Location, User_sid AS Detail, FALSE AS Expected
+          FROM users()
+          WHERE Name =~ AccountRegex
+        })
+
+  - name: Linux
+    precondition: SELECT OS FROM info() WHERE OS = 'linux'
+    query: |
+      LET SudoMembers = SELECT * FROM foreach(
+        row={
+          SELECT Members FROM split_records(filenames="/etc/group", regex=":",
+            columns=["Group", "X", "Gid", "Members"])
+          WHERE Group = "sudo"
+        },
+        query={
+          SELECT _value AS Member FROM foreach(row=split(string=Members, sep=","))
+        })
+
+      SELECT * FROM chain(
+        files={ SELECT * FROM FileRows(Globs=LinuxGlobs.Glob) },
+        account={
+          SELECT "Local account" AS IOC, User AS Location,
+                 format(format="uid=%v home=%v", args=[Uid, Homedir]) AS Detail, FALSE AS Expected
+          FROM Artifact.Linux.Sys.Users()
+          WHERE User =~ AccountRegex
+        },
+        sudo={
+          SELECT "Sudo member" AS IOC, Member AS Location, "/etc/group" AS Detail, FALSE AS Expected
+          FROM SudoMembers
+          WHERE Member =~ SudoRegex
+        })

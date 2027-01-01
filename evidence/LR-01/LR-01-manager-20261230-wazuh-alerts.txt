@@ -1,0 +1,10 @@
+# Wazuh alerts that mention updater.exe, 2026-12-30, UTC+7 (time, rule, level, description)
+2026-12-30T14:57:35	91815	4	Powershell executing process discovery
+2026-12-30T14:57:36	554	5	File added to the system.
+2026-12-30T14:57:36	92207	12	Executable file dropped in Users\\Public folder
+2026-12-30T14:57:37	67027	3	A process was created.
+2026-12-30T14:57:40	92151	12	Binary loaded PowerShell automation library - Possible unmanaged Powershell execution by suspicious process
+2026-12-30T14:57:40	92213	15	Executable file dropped in folder commonly used by malware
+
+# File deletion recorded by Wazuh file integrity monitoring
+2026-12-30T17:43:30	553	File deleted.	c:\\users\\public\\updater.exe

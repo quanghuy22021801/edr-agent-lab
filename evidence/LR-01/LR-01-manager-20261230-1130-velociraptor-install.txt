@@ -1,0 +1,8 @@
+2026-12-30T11:30:00+07:00
+version: 0.77.6
+active
+active
+active
+LISTEN 0      4096            127.0.0.1:8889       0.0.0.0:*    users:(("velociraptor",pid=2200447,fd=10))                   
+LISTEN 0      4096            10.99.0.1:8000       0.0.0.0:*    users:(("velociraptor",pid=2200447,fd=11))                   
+Mem:            9920        6096         288           4        3536        3606
