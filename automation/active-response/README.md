@@ -11,7 +11,7 @@ product features** (DET-11 to DET-18).
 | `quarantine-file <path>` | DET-13, DET-18 | Moves the file to a SYSTEM/Administrators-only folder as `<sha256>.quar` with metadata |
 | `restore-file <sha256>` | DET-13 | Puts a quarantined file back |
 | `remove-run-key <value name>` | DET-14, DET-18 | Removes the value from HKLM and every user hive under HKU |
-| `isolate <x> <manager>` | DET-15 | Exports firewall policy, blocks all traffic except TCP 1514/1515 to the manager |
+| `isolate <x> <manager>` | DET-15 | Exports firewall policy, blocks all traffic except TCP 1514, 1515 and 8000 to the manager |
 | `unisolate` | DET-16 | Restores the exported policy |
 
 ## Deploy on a Windows endpoint

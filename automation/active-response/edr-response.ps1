@@ -19,6 +19,8 @@
       therefore searches HKU\<user SID> as well as HKLM.
     - Outbound allow rules override the default outbound block, so isolation disables them and
       restores the exported policy on release.
+    - Isolation keeps two channels to the manager: Wazuh (1514/1515) and Velociraptor (8000), so the
+      host can still be investigated while it is cut off.
     - The Wazuh agent keeps active-responses.log open. Add-Content fails on it with "being used by
       another process", so lines are appended through a stream that allows sharing.
 #>
@@ -148,9 +150,9 @@ function Invoke-Isolate {
     $rules.Name | Set-Content -Path $DisabledRules -Encoding UTF8
     $rules | Disable-NetFirewallRule
     New-NetFirewallRule -DisplayName 'EDR-Isolation-Allow-Manager' -Direction Outbound -Action Allow `
-        -Protocol TCP -RemoteAddress $Manager -RemotePort 1514, 1515 | Out-Null
+        -Protocol TCP -RemoteAddress $Manager -RemotePort 1514, 1515, 8000 | Out-Null
     Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -DefaultOutboundAction Block -AllowInboundRules False
-    Write-ResponseLog 'ok' "isolated; only TCP 1514/1515 to $Manager allowed; $($rules.Count) outbound rules disabled"
+    Write-ResponseLog 'ok' "isolated; only TCP 1514/1515/8000 to $Manager allowed; $($rules.Count) outbound rules disabled"
 }
 
 function Invoke-Unisolate {

@@ -66,4 +66,91 @@
     <mitre><id>T1562.001</id></mitre>
   </rule>
 
+  <!-- 100270-100278: attempts to blind the endpoint agents (session 7).
+       ATT and CK v19 (April 2026) replaced T1562.001 with T1685 and T1562.004 with T1686. The old IDs stay
+       here because the ATT and CK database shipped with Wazuh 4.14 does not know the new ones. -->
+
+  <!-- Service or process tools aimed at Wazuh, Sysmon or Velociraptor. -->
+  <rule id="100270" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(sc|net1?|taskkill|wmic|reg|msiexec)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(\s|^)(stop|config|delete|failure|add|terminate|/(f|im|pid|x|uninstall))\s.*(wazuh|ossec|sysmon|velociraptor)</field>
+    <description>Agent tampering: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Same intent from PowerShell cmdlets, which start no new process and so have no Sysmon event 1. -->
+  <rule id="100271" level="12">
+    <if_sid>91802</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)\b(Stop-Service|Set-Service|Remove-Service|Stop-Process|spsv|spps)\b[^;|\r\n]{0,120}(wazuh|sysmon|velociraptor)</field>
+    <description>Agent tampering through PowerShell on $(win.system.computer)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Host firewall used to cut the agent off from the manager. -->
+  <rule id="100272" level="12">
+    <if_sid>91802</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)New-NetFirewallRule(?=[\s\S]{0,300}-Action\s+Block)(?=[\s\S]{0,300}(1514|10\.99\.0\.1))</field>
+    <description>Firewall rule blocks the path to the EDR manager on $(win.system.computer)</description>
+    <mitre><id>T1562.004</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Child of the stock netsh rule 92043 (level 10), which would otherwise win. -->
+  <rule id="100273" level="12">
+    <if_sid>92043</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)add\s+rule(?=.*action=block)(?=.*(1514|10\.99\.0\.1))</field>
+    <description>Firewall rule blocks the path to the EDR manager: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1562.004</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Linux: auditd execve record of systemctl/service acting on an agent. -->
+  <rule id="100274" level="12">
+    <if_sid>80700</if_sid>
+    <regex type="pcre2">type=EXECVE \S+ argc=\d+ a0="[^"]*(systemctl|service)".*"(stop|disable|mask|kill)".*(wazuh-agent|velociraptor|auditd)|type=EXECVE \S+ argc=\d+ a0="[^"]*service" a1="(wazuh-agent|velociraptor_client|auditd)" a2="stop"</regex>
+    <description>Agent tampering on Linux: service manager used against a security agent</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Agent vanished without the goodbye message that a normal stop or shutdown sends: killed, blocked,
+       asleep or powered off. A laptop with its lid closed looks the same, so on its own this only asks
+       for a check. Stock rule 504 is level 3. -->
+  <rule id="100275" level="7">
+    <if_sid>504</if_sid>
+    <description>Agent went silent without a normal stop: check whether the host is still alive</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,</group>
+  </rule>
+
+  <!-- Local agent configuration edited by hand. Central updates go to shared/, not to these files. -->
+  <rule id="100276" level="12">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">(?i)(ossec-agent\\+|/var/ossec/etc/)(ossec|local_internal_options)\.conf$</field>
+    <description>Local agent configuration changed: $(file)</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,edr_tamper_action,</group>
+  </rule>
+
+  <!-- Servers do not sleep. List every always-on host here. -->
+  <rule id="100277" level="12">
+    <if_sid>100275</if_sid>
+    <match>ubuntu-endpoint</match>
+    <description>Always-on server went silent without a normal stop</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,</group>
+  </rule>
+
+  <!-- Same host: a tampering action, then the agent stops or goes silent. Counts events from one agent only. -->
+  <rule id="100278" level="14" timeframe="600">
+    <if_sid>504, 506</if_sid>
+    <if_matched_group>edr_tamper_action</if_matched_group>
+    <description>Agent went down within 10 minutes of a tampering action on the same host</description>
+    <mitre><id>T1562.001</id></mitre>
+    <group>edr_tamper,</group>
+  </rule>
+
 </group>

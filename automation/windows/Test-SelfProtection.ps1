@@ -72,7 +72,8 @@ function Invoke-Sp05 {
     try {
         $text = Get-Content $conf -Raw
         $changed = [regex]::Replace($text, '<address>[^<]+</address>', '<address>192.0.2.1</address>', 1)
-        Set-Content -Path $conf -Value $changed -Encoding UTF8
+        # No BOM: Windows PowerShell's -Encoding UTF8 adds one, which would change what is being tested
+        [System.IO.File]::WriteAllText($conf, $changed)
         $ok = $true
     } catch { $ok = $false }
     Add-Result 'SP-05' 'edit server address in ossec.conf' $ok 'restart service, watch server for alerts, then restore'
